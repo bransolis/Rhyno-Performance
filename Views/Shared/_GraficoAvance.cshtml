@@ -1,0 +1,64 @@
+﻿@using System.Globalization
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Services
+@model List<Medicion>
+@{
+    // Gráfico de líneas en SVG puro (sin librerías): peso y % de grasa,
+    // cada uno con su propia escala vertical.
+    var datos = Model.OrderBy(m => m.Fecha).ToList();
+    const double W = 640, H = 220, padX = 40, padTop = 24, padBottom = 34;
+    var inv = CultureInfo.InvariantCulture;
+
+    string Linea(List<decimal> valores, out List<(double x, double y, decimal v)> pts)
+    {
+        pts = new();
+        if (valores.Count == 0) return "";
+        double min = (double)valores.Min(), max = (double)valores.Max();
+        if (max - min < 1) { min -= 1; max += 1; }
+        for (int i = 0; i < valores.Count; i++)
+        {
+            double x = valores.Count == 1 ? W / 2 : padX + i * (W - 2 * padX) / (valores.Count - 1);
+            double y = padTop + (max - (double)valores[i]) / (max - min) * (H - padTop - padBottom);
+            pts.Add((x, y, valores[i]));
+        }
+        return string.Join(" ", pts.Select(p => $"{p.x.ToString("0.#", inv)},{p.y.ToString("0.#", inv)}"));
+    }
+
+    var peso = Linea(datos.Select(m => m.PesoKg).ToList(), out var ptsPeso);
+    var conGrasa = datos.Where(m => m.GrasaPct.HasValue).ToList();
+    var grasa = Linea(conGrasa.Select(m => m.GrasaPct!.Value).ToList(), out var ptsGrasa);
+}
+
+@if (datos.Count < 2)
+{
+    <div class="empty">Se necesitan al menos dos mediciones para ver la gráfica.</div>
+}
+else
+{
+    <svg viewBox="0 0 @W @H" role="img" aria-label="Gráfica de peso y porcentaje de grasa">
+        @for (int i = 0; i <= 3; i++)
+        {
+            var y = (padTop + i * (H - padTop - padBottom) / 3).ToString("0.#", inv);
+            <line x1="@padX" x2="@(W - padX)" y1="@y" y2="@y" style="stroke:var(--border)" stroke-dasharray="3 4" />
+        }
+        <polyline points="@peso" fill="none" style="stroke:var(--rhino-cyan)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points="@grasa" fill="none" style="stroke:var(--rhino-orange)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        @foreach (var p in ptsPeso)
+        {
+            <circle cx="@p.x.ToString("0.#", inv)" cy="@p.y.ToString("0.#", inv)" r="4" style="fill:var(--rhino-cyan)" />
+        }
+        @foreach (var p in ptsGrasa)
+        {
+            <circle cx="@p.x.ToString("0.#", inv)" cy="@p.y.ToString("0.#", inv)" r="4" style="fill:var(--rhino-orange)" />
+        }
+        <text x="@padX" y="@(H - 8)" font-size="11" style="fill:var(--muted)">@Formato.FechaCorta(datos.First().Fecha)</text>
+        <text x="@(W - padX)" y="@(H - 8)" font-size="11" text-anchor="end" style="fill:var(--muted)">@Formato.FechaCorta(datos.Last().Fecha)</text>
+    </svg>
+    <div class="chart-legend">
+        <span><i style="background:var(--rhino-cyan)"></i>Peso · <b>@Formato.Kg(ptsPeso.Last().v)</b></span>
+        @if (ptsGrasa.Any())
+        {
+            <span><i style="background:var(--rhino-orange)"></i>% de grasa · <b>@Formato.Num(ptsGrasa.Last().v, "%")</b></span>
+        }
+    </div>
+}

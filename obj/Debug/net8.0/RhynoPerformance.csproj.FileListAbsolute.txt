@@ -147,10 +147,10 @@ C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\staticwebasset
 C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\staticwebassets.build.json.cache
 C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\staticwebassets.development.json
 C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\staticwebassets.build.endpoints.json
-C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt
 C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\RhynoPer.B5C30B87.Up2Date
 C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\RhynoPerformance.dll
 C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\refint\RhynoPerformance.dll
 C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\RhynoPerformance.pdb
 C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\RhynoPerformance.genruntimeconfig.cache
 C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\ref\RhynoPerformance.dll
+C:\Coding_Github\RHYNO FITNESS\Rhyno-Performance\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt

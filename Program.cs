@@ -1,6 +1,12 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RhynoPerformance.Data;
+using RhynoPerformance.Repositories;
+using RhynoPerformance.Repositories.Memoria;
+using RhynoPerformance.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,7 +20,22 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.Requ
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
 
+// ---- Rhyno: repositorios con datos quemados (en memoria) ----
+builder.Services.AddSingleton<MemoriaDb>();
+builder.Services.AddScoped(typeof(IRepository<>), typeof(RepositorioMemoria<>));
+builder.Services.AddScoped<IPlanRepository, PlanRepositoryMemoria>();
+builder.Services.AddScoped<IEntrenamientoRepository, EntrenamientoRepositoryMemoria>();
+builder.Services.AddScoped<IMedicionRepository, MedicionRepositoryMemoria>();
+builder.Services.AddScoped<ClienteResumenService>();
+
+// ---- Rhyno: login temporal (sin Identity) ----
+builder.Services.AddHttpContextAccessor();
+
+
 var app = builder.Build();
+
+// ---- Rhyno: login temporal ----
+UsuarioDemo.Configurar(app.Services.GetRequiredService<IHttpContextAccessor>());
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -31,9 +52,25 @@ else
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
+// ---- Rhyno: punto como separador decimal (70.5) aunque Windows esté en español ----
+var cultura = new CultureInfo("es-CR");
+cultura.NumberFormat.NumberDecimalSeparator = ".";
+cultura.NumberFormat.NumberGroupSeparator = ",";
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(cultura),
+    SupportedCultures = new[] { cultura },
+    SupportedUICultures = new[] { cultura }
+});
+
 app.UseRouting();
 
 app.UseAuthorization();
+
+// ---- Rhyno: rutas de los módulos (tiene que ir ANTES de la default) ----
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
 app.MapControllerRoute(
     name: "default",

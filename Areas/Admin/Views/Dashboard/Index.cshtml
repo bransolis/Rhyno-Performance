@@ -1,0 +1,121 @@
+﻿@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@model AdminDashboardVM
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+    ViewData["Title"] = "Resumen";
+    int totalActivos = Math.Max(1, Model.ClientesActivos);
+}
+
+<div class="page-head">
+    <div>
+        <h1>Resumen del gimnasio</h1>
+        <p>@Formato.Dia(DateTime.Today.DayOfWeek), @Formato.Fecha(DateTime.Today)</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn" asp-controller="Clientes" asp-action="Crear">+ Nuevo cliente</a>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="card stat">
+        <span class="stat-icon badge-cyan"><svg class="svg-icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /></svg></span>
+        <div><strong>@Model.ClientesActivos</strong><span>Clientes activos</span></div>
+    </div>
+    <div class="card stat">
+        <span class="stat-icon badge-yellow"><svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+        <div><strong>@Model.PagoPendiente</strong><span>Pagos pendientes</span></div>
+    </div>
+    <div class="card stat">
+        <span class="stat-icon badge-purple"><svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" /><path d="M5 21v-1a7 7 0 0 1 14 0v1" /></svg></span>
+        <div><strong>@Model.TotalEntrenadores</strong><span>Entrenadores</span></div>
+    </div>
+    <div class="card stat">
+        <span class="stat-icon badge-orange"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg></span>
+        <div><strong>@Formato.Colones(Model.IngresoMensual)</strong><span>Ingreso mensual estimado</span></div>
+    </div>
+</div>
+
+<div class="grid-main">
+    <div class="stack">
+        <section class="card">
+            <h2 class="section-title card-pad" style="margin:0;padding-bottom:6px">
+                Clientes recientes
+                <a class="btn btn-ghost btn-sm" asp-controller="Clientes" asp-action="Index">Ver todos</a>
+            </h2>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Cliente</th><th>Membresía</th><th>Estado</th><th>Ingreso</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model.Recientes)
+                        {
+                            <tr>
+                                <td>
+                                    <a class="person" asp-controller="Clientes" asp-action="Detalle" asp-route-id="@c.Id">
+                                        <span class="avatar avatar-sm badge-@Membresias.Color(c.Membresia)">@c.Iniciales</span>
+                                        <div><b>@c.NombreCompleto</b><small>@c.Correo</small></div>
+                                    </a>
+                                </td>
+                                <td><span class="badge badge-@Membresias.Color(c.Membresia)">@Formato.Nombre(c.Membresia)</span></td>
+                                <td><span class="badge badge-@Formato.ColorEstado(c.Estado)">@Formato.Nombre(c.Estado)</span></td>
+                                <td class="text-muted">@Formato.Fecha(c.FechaIngreso)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card card-pad">
+            <h2 class="section-title">Clientes por entrenador</h2>
+            <div class="stack" style="gap:14px">
+                @foreach (var (e, n) in Model.Carga)
+                {
+                    <div>
+                        <div class="list-item" style="padding:0 0 6px;border:0">
+                            <span class="person"><span class="avatar avatar-sm badge-@e.Color">@e.Iniciales</span><b>@e.NombreCompleto</b></span>
+                            <span class="text-muted" style="font-size:13px">@n cliente(s)</span>
+                        </div>
+                        <div class="progress"><i style="width:@(n * 100 / totalActivos)%"></i></div>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="stack">
+        <section class="card card-pad">
+            <h2 class="section-title">Membresías activas</h2>
+            @foreach (var (m, n) in Model.PorMembresia)
+            {
+                <div class="list-item">
+                    <span class="badge badge-@Membresias.Color(m)">@Formato.Nombre(m)</span>
+                    <span><b>@n</b> <small class="text-muted">· @Formato.Colones(Membresias.Precio(m))/mes</small></span>
+                </div>
+            }
+        </section>
+
+        <section class="card card-pad">
+            <h2 class="section-title">Requieren atención</h2>
+            @if (!Model.SinEntrenador.Any() && !Model.ConPagoPendiente.Any())
+            {
+                <p class="text-muted">Todo en orden.</p>
+            }
+            @foreach (var c in Model.SinEntrenador)
+            {
+                <div class="list-item">
+                    <span class="person"><span class="avatar avatar-sm">@c.Iniciales</span><div><b>@c.NombreCompleto</b><small>Sin entrenador asignado</small></div></span>
+                    <a class="btn btn-ghost btn-sm" asp-controller="Clientes" asp-action="Editar" asp-route-id="@c.Id">Asignar</a>
+                </div>
+            }
+            @foreach (var c in Model.ConPagoPendiente)
+            {
+                <div class="list-item">
+                    <span class="person"><span class="avatar avatar-sm badge-yellow">@c.Iniciales</span><div><b>@c.NombreCompleto</b><small>Pago pendiente</small></div></span>
+                    <a class="btn btn-ghost btn-sm" href="https://wa.me/@Formato.WhatsApp(c.Telefono)" target="_blank" rel="noopener">WhatsApp</a>
+                </div>
+            }
+        </section>
+    </div>
+</div>

@@ -1,6 +1,10 @@
-wwwroot\js\theme.js
+wwwroot\css\panel.css
+wwwroot\css\site.css
 wwwroot\favicon.ico
+wwwroot\img\logo-blanco.png
+wwwroot\img\logo-negro.png
 wwwroot\js\site.js
+wwwroot\js\theme.js
 wwwroot\lib\bootstrap\dist\css\bootstrap-grid.css
 wwwroot\lib\bootstrap\dist\css\bootstrap-grid.css.map
 wwwroot\lib\bootstrap\dist\css\bootstrap-grid.min.css
@@ -58,6 +62,3 @@ wwwroot\lib\jquery\dist\jquery.js
 wwwroot\lib\jquery\dist\jquery.min.js
 wwwroot\lib\jquery\dist\jquery.min.map
 wwwroot\lib\jquery\LICENSE.txt
-wwwroot\css\site.css
-wwwroot\img\logo-blanco.png
-wwwroot\img\logo-negro.png

@@ -1,0 +1,73 @@
+﻿@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@model EjerciciosVM
+
+<form method="get" class="toolbar">
+    <input class="form-control search" type="search" name="q" value="@Model.Q" placeholder="Buscar por nombre, músculo o equipo…" />
+    <select class="form-control" name="grupo" onchange="this.form.submit()">
+        <option value="">Todos los grupos</option>
+        @foreach (var g in Ejercicio.Grupos)
+        {
+            <option value="@g" selected="@(g == Model.Grupo)">@g</option>
+        }
+    </select>
+    <button class="btn btn-ghost" type="submit">Buscar</button>
+</form>
+
+@if (!Model.Ejercicios.Any())
+{
+    <div class="card empty">
+        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" /></svg>
+        No hay ejercicios con esos filtros.
+    </div>
+}
+else
+{
+    <p class="text-muted" style="font-size:13px;margin-bottom:12px">@Model.Ejercicios.Count ejercicio(s)</p>
+    <div class="exercise-grid">
+        @foreach (var e in Model.Ejercicios)
+        {
+            <article class="card exercise">
+                <div class="exercise-media">
+                    @if (!string.IsNullOrEmpty(e.GifUrl))
+                    {
+                        <img src="@e.GifUrl" alt="@e.Nombre" loading="lazy" />
+                    }
+                    else
+                    {
+                        <svg class="svg-icon" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" /></svg>
+                    }
+                </div>
+                <div class="exercise-body">
+                    <div class="chips">
+                        <span class="badge badge-cyan">@e.GrupoMuscular</span>
+                        <span class="badge">@e.Equipo</span>
+                    </div>
+                    <h3>@e.Nombre</h3>
+                    <p>@e.MusculoObjetivo · @Formato.Nombre(e.Dificultad)</p>
+                    @if (!string.IsNullOrEmpty(e.Instrucciones))
+                    {
+                        <p>@e.Instrucciones</p>
+                    }
+                </div>
+                <div class="exercise-foot">
+                    <span class="badge badge-orange">@e.SeriesSugeridas × @e.RepeticionesSugeridas</span>
+                    @if (Model.Editable)
+                    {
+                        <div class="row-actions">
+                            <a class="icon-btn" asp-action="Editar" asp-route-id="@e.Id" aria-label="Editar @e.Nombre" title="Editar">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+                            </a>
+                            <form asp-action="Eliminar" asp-route-id="@e.Id" method="post" onsubmit="return confirm('¿Eliminar el ejercicio @e.Nombre?');">
+                                <button class="icon-btn danger" type="submit" aria-label="Eliminar @e.Nombre" title="Eliminar">
+                                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}

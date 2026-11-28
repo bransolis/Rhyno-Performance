@@ -1,0 +1,149 @@
+﻿@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Repositories
+@using RhynoPerformance.Services
+@inject IRepository<Entrenador> Entrenadores
+@inject IRepository<Cliente> Clientes
+@{
+    var area = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+
+    // Menú de cada módulo: (controlador, texto, ícono)
+    var menu = area switch
+    {
+        "Admin" => new[] { ("Dashboard", "Resumen", "home"), ("Clientes", "Clientes", "users"), ("Entrenadores", "Entrenadores", "coach"), ("Ejercicios", "Ejercicios", "dumbbell") },
+        "Coach" => new[] { ("Dashboard", "Hoy", "home"), ("Clientes", "Mis clientes", "users"), ("Rutinas", "Rutinas", "clipboard"), ("Ejercicios", "Ejercicios", "dumbbell") },
+        _ => new[] { ("Plan", "Mi plan", "home"), ("Progreso", "Mi avance", "chart"), ("Perfil", "Mi perfil", "user") }
+    };
+
+    var (rol, colorRol) = area switch
+    {
+        "Admin" => ("Administrador", "orange"),
+        "Coach" => ("Entrenador", "purple"),
+        _ => ("Cliente", "cyan")
+    };
+
+    string usuario = "Administración", iniciales = "AD";
+    if (area == "Coach" && Entrenadores.ObtenerPorId(UsuarioDemo.EntrenadorId) is { } en) { usuario = en.NombreCompleto; iniciales = en.Iniciales; }
+    if (area == "Miembro" && Clientes.ObtenerPorId(UsuarioDemo.ClienteId) is { } cl) { usuario = cl.NombreCompleto; iniciales = cl.Iniciales; }
+
+    var iconos = new Dictionary<string, string>
+    {
+        ["home"] = "<path d='M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'/>",
+        ["users"] = "<circle cx='9' cy='8' r='3.5'/><path d='M2.5 20a6.5 6.5 0 0 1 13 0'/><path d='M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6'/>",
+        ["coach"] = "<circle cx='12' cy='7' r='4'/><path d='M5 21v-1a7 7 0 0 1 14 0v1'/><path d='M12 14l1.5 3h-3z'/>",
+        ["dumbbell"] = "<path d='M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11'/>",
+        ["clipboard"] = "<rect x='5' y='4' width='14' height='17' rx='2'/><path d='M9 4V3h6v1M9 10h6M9 14h6M9 18h4'/>",
+        ["chart"] = "<path d='M3 3v18h18'/><path d='M7 15l4-4 3 3 5-6'/>",
+        ["user"] = "<circle cx='12' cy='8' r='4'/><path d='M4 21a8 8 0 0 1 16 0'/>"
+    };
+}
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] ?? rol) · Rhino Performance</title>
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('rhino-theme');
+                if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', t);
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="panel-body">
+    <div class="panel-shell">
+
+        <!-- ============ MENÚ LATERAL ============ -->
+        <aside class="sidebar" id="sidebar">
+            <a class="sidebar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <img class="logo-dark" src="~/img/logo-blanco.png" alt="Rhino Fitness" />
+                <img class="logo-light" src="~/img/logo-negro.png" alt="Rhino Fitness" />
+                <span>RHINO<br /><small>PERFORMANCE</small></span>
+            </a>
+
+            <span class="badge badge-@colorRol role-chip">@rol</span>
+
+            <nav class="side-nav">
+                @foreach (var (ctrl, texto, icono) in menu)
+                {
+                    <a asp-area="@area" asp-controller="@ctrl" asp-action="Index" class="@(controlador == ctrl ? "active" : "")">
+                        <svg class="svg-icon" viewBox="0 0 24 24">@Html.Raw(iconos[icono])</svg>
+                        @texto
+                    </a>
+                }
+            </nav>
+
+            <div class="side-foot">
+                <a asp-area="" asp-controller="Home" asp-action="Index">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+                    Volver al sitio
+                </a>
+            </div>
+        </aside>
+        <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+        <!-- ============ CONTENIDO ============ -->
+        <div class="panel-main">
+            <header class="topbar">
+                <button type="button" class="icon-btn sidebar-toggle" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+                </button>
+
+                @* Solo para la demo: cambiar de módulo sin login. Quitar cuando Identity tenga roles. *@
+                <div class="demo-switch" title="Solo para la demo">
+                    <span>Ver como</span>
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@(area == "Admin" ? "on" : "")">Admin</a>
+                    <a asp-area="Coach" asp-controller="Dashboard" asp-action="Index" class="@(area == "Coach" ? "on" : "")">Entrenador</a>
+                    <a asp-area="Miembro" asp-controller="Plan" asp-action="Index" class="@(area == "Miembro" ? "on" : "")">Cliente</a>
+                </div>
+
+                <div class="topbar-right">
+                    <button type="button" class="theme-switch theme-toggle" role="switch" aria-checked="true" aria-label="Modo oscuro">
+                        <svg class="svg-icon icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+                        <svg class="svg-icon icon-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+                        <span class="knob"></span>
+                    </button>
+                    <div class="user-pill">
+                        <span class="avatar avatar-sm badge-@colorRol">@iniciales</span>
+                        <span class="user-name">@usuario</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="panel-content">
+                @if (TempData["Exito"] is string exito)
+                {
+                    <div class="alert alert-success" role="status">@exito</div>
+                }
+                @if (TempData["Error"] is string error)
+                {
+                    <div class="alert alert-error" role="alert">@error</div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <script>
+        // Menú lateral en celular
+        (function () {
+            var sb = document.getElementById('sidebar'), bd = document.getElementById('sidebar-backdrop'),
+                bt = document.querySelector('.sidebar-toggle');
+            function set(open) { sb.classList.toggle('open', open); bd.classList.toggle('open', open); bt.setAttribute('aria-expanded', open); }
+            bt.addEventListener('click', function () { set(!sb.classList.contains('open')); });
+            bd.addEventListener('click', function () { set(false); });
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

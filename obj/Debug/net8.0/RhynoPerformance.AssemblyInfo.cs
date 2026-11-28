@@ -16,7 +16,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RhynoPerformance")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+96bff7ee906a86341fb2fa9cdc88e81c6e2769cb")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+69bc838f7175c4c7af72513a8eaeb556d30c204e")]
 [assembly: System.Reflection.AssemblyProductAttribute("RhynoPerformance")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RhynoPerformance")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
