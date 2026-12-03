@@ -1,0 +1,64 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model SesionEntrenamientoVM
+@{
+    var s = Model.Sesion;
+    ViewData["Title"] = $"Sesión {s.Codigo}";
+    var marcados = Model.Registro?.EjerciciosHechos ?? new List<int>();
+}
+
+<a class="back-link" asp-controller="Plan" asp-action="Index">← Mi plan</a>
+<div class="page-head">
+    <div>
+        <span class="badge badge-orange">Sesión @s.Codigo · @Formato.Dia(s.Dia)</span>
+        <h1 style="margin-top:8px">@s.Nombre</h1>
+        <p>@s.Ejercicios.Count ejercicios · @Model.Plan.Nombre</p>
+    </div>
+</div>
+
+@if (!Model.EsHoy)
+{
+    <div class="alert alert-warning">Esta sesión le toca el @Formato.Dia(s.Dia).ToLower(). Puede verla, pero solo se registra el día que corresponde.</div>
+}
+
+<form asp-action="Completar" asp-route-id="@s.Id" method="post" class="stack" style="max-width:760px">
+    <ul class="workout-list">
+        @for (int i = 0; i < s.Ejercicios.Count; i++)
+        {
+            var it = s.Ejercicios[i];
+            Model.Ejercicios.TryGetValue(it.EjercicioId, out var ej);
+            <li>
+                <label class="workout-item">
+                    <input type="checkbox" name="hechos" value="@it.Id" checked="@marcados.Contains(it.Id)" disabled="@(!Model.EsHoy)" />
+                    <div>
+                        <span class="w-name">@(i + 1). @(ej?.Nombre ?? "Ejercicio")</span>
+                        <span class="w-meta">@ej?.GrupoMuscular · @ej?.Equipo · descanso @it.DescansoSeg s</span>
+                        @if (!string.IsNullOrEmpty(ej?.Instrucciones))
+                        {
+                            <span class="w-meta" style="display:block;margin-top:4px">💡 @ej.Instrucciones</span>
+                        }
+                    </div>
+                    <div class="w-target">
+                        <b>@it.Series × @it.Repeticiones</b>
+                        @if (it.PesoKg.HasValue)
+                        {
+                            <span>@Formato.Kg(it.PesoKg)</span>
+                        }
+                    </div>
+                </label>
+            </li>
+        }
+    </ul>
+
+    @if (Model.EsHoy)
+    {
+        <button class="btn btn-lg btn-block" type="submit">✓ Guardar entrenamiento</button>
+        <p class="text-muted" style="font-size:13px;text-align:center">Marque los ejercicios que completó. Puede guardar aunque le falte alguno.</p>
+    }
+</form>

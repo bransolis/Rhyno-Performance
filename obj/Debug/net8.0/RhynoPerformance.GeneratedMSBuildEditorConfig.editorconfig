@@ -32,8 +32,84 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQWRtaW5cVmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Clientes/Detalle.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcQ2xpZW50ZXNcRGV0YWxsZS5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Clientes/Editar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcQ2xpZW50ZXNcRWRpdGFyLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Clientes/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcQ2xpZW50ZXNcSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Dashboard/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcRGFzaGJvYXJkXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Ejercicios/Crear.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcRWplcmNpY2lvc1xDcmVhci5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Ejercicios/Editar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcRWplcmNpY2lvc1xFZGl0YXIuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Ejercicios/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcRWplcmNpY2lvc1xJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Ejercicios/_FormEjercicio.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcRWplcmNpY2lvc1xfRm9ybUVqZXJjaWNpby5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Rutinas/Crear.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcUnV0aW5hc1xDcmVhci5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Rutinas/Editar.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcUnV0aW5hc1xFZGl0YXIuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/Rutinas/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcUnV0aW5hc1xJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/_ViewImports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Coach/Views/_ViewStart.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcQ29hY2hcVmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
 [C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Identity/Pages/_ViewStart.cshtml]
 build_metadata.AdditionalFiles.TargetPath = QXJlYXNcSWRlbnRpdHlcUGFnZXNcX1ZpZXdTdGFydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Miembro/Views/Entrenamiento/Sesion.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcTWllbWJyb1xWaWV3c1xFbnRyZW5hbWllbnRvXFNlc2lvbi5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Miembro/Views/Perfil/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcTWllbWJyb1xWaWV3c1xQZXJmaWxcSW5kZXguY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Miembro/Views/Plan/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcTWllbWJyb1xWaWV3c1xQbGFuXEluZGV4LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Miembro/Views/Progreso/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcTWllbWJyb1xWaWV3c1xQcm9ncmVzb1xJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Miembro/Views/_ViewImports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcTWllbWJyb1xWaWV3c1xfVmlld0ltcG9ydHMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Areas/Miembro/Views/_ViewStart.cshtml]
+build_metadata.AdditionalFiles.TargetPath = QXJlYXNcTWllbWJyb1xWaWV3c1xfVmlld1N0YXJ0LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Coding_Github/RHYNO FITNESS/Rhyno-Performance/Views/Account/Login.cshtml]

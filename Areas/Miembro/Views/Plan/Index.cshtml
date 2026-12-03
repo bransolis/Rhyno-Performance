@@ -1,0 +1,128 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model MiPlanVM
+@{
+    ViewData["Title"] = "Mi plan";
+    var plan = Model.Plan;
+}
+
+<div class="page-head">
+    <div>
+        <h1>¡Hola, @Model.Cliente.Nombre!</h1>
+        <p>@Formato.Dia(DateTime.Today.DayOfWeek), @Formato.Fecha(DateTime.Today)</p>
+    </div>
+</div>
+
+@if (plan == null)
+{
+    <div class="card empty">
+        <svg class="svg-icon" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4" /></svg>
+        Todavía no tiene un plan asignado. @(Model.Entrenador != null ? $"Su entrenador/a {Model.Entrenador.Nombre} lo preparará pronto." : "El gimnasio le asignará un entrenador.")
+    </div>
+}
+else
+{
+    <div class="grid-main">
+        <div class="stack">
+            @* ---- Entrenamiento de hoy ---- *@
+            @if (Model.Hoy != null)
+            {
+                <section class="card today-card">
+                    <span class="tag">HOY · @Formato.Dia(DateTime.Today.DayOfWeek).ToUpper()</span>
+                    <h2>Sesión @Model.Hoy.Codigo · @Model.Hoy.Nombre</h2>
+                    <p class="text-muted">@Model.EjerciciosHoy ejercicios</p>
+                    @if (Model.HoyHecho)
+                    {
+                        <div class="alert alert-success" style="margin:0">✓ Ya registró el entrenamiento de hoy.</div>
+                        <a class="btn btn-ghost" style="justify-self:start" asp-controller="Entrenamiento" asp-action="Sesion" asp-route-id="@Model.Hoy.Id">Ver sesión</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-lg" style="justify-self:start" asp-controller="Entrenamiento" asp-action="Sesion" asp-route-id="@Model.Hoy.Id">▶ Iniciar entrenamiento</a>
+                    }
+                </section>
+            }
+            else
+            {
+                <section class="card today-card" style="border-left-color:var(--rhino-cyan)">
+                    <span class="tag" style="color:var(--cyan-text)">HOY · DESCANSO</span>
+                    <h2>Hoy no tiene sesión programada</h2>
+                    @if (Model.Proxima != null)
+                    {
+                        <p class="text-muted">Próxima: <b>@Formato.Dia(Model.Proxima.Fecha.DayOfWeek)</b> · Sesión @Model.Proxima.Sesion.Codigo, @Model.Proxima.Sesion.Nombre</p>
+                    }
+                </section>
+            }
+
+            @* ---- Semana ---- *@
+            <section class="card card-pad">
+                <h2 class="section-title">
+                    Esta semana
+                    <a class="btn btn-ghost btn-sm" asp-controller="Progreso" asp-action="Index">Ver mi avance</a>
+                </h2>
+                <div class="timeline">
+                    @foreach (var it in Model.Semana)
+                    {
+                        <div class="tl-item @(it.Estado == "hoy" ? "hoy" : "")">
+                            <div class="tl-day"><small>@Formato.DiaCorto(it.Fecha.DayOfWeek)</small><b>@it.Fecha.Day</b></div>
+                            <div class="tl-body">
+                                <b>Sesión @it.Sesion.Codigo · @it.Sesion.Nombre</b>
+                                <small>@it.Sesion.Ejercicios.Count ejercicios</small>
+                            </div>
+                            @switch (it.Estado)
+                            {
+                                case "hecho": <span class="badge badge-green">✓ Hecho</span> break;
+                                case "hoy": <span class="badge badge-orange">Hoy</span> break;
+                                case "perdido": <span class="badge badge-red">No registrado</span> break;
+                                case "fuera": <span class="badge">Fuera del plan</span> break;
+                                default: <span class="badge">Pendiente</span> break;
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <div class="stack">
+            <section class="card card-pad">
+                <span class="badge badge-orange">@(Model.SemanaActual == 0 ? "Empieza " + Formato.FechaCorta(plan.FechaInicio) : Model.SemanaActual > plan.Semanas ? "Plan finalizado" : $"Semana {Model.SemanaActual} de {plan.Semanas}")</span>
+                <h2 style="font-size:20px;margin:10px 0 4px">@plan.Nombre</h2>
+                @if (!string.IsNullOrEmpty(plan.Objetivo))
+                {
+                    <p class="text-muted" style="font-size:14px">@plan.Objetivo</p>
+                }
+                <div class="week-bar" style="margin:16px 0 8px">
+                    @for (int w = 1; w <= plan.Semanas; w++)
+                    {
+                        <i class="@(w < Model.SemanaActual ? "done" : w == Model.SemanaActual ? "current" : "")" title="Semana @w"></i>
+                    }
+                </div>
+                <small class="text-muted">@Formato.Fecha(plan.FechaInicio) — @Formato.Fecha(plan.FechaFin)</small>
+
+                <div class="stats" style="grid-template-columns:1fr 1fr;margin:20px 0 0;gap:12px">
+                    <div class="card stat" style="padding:14px"><div><strong>@Model.Cumplimiento%</strong><span>Cumplimiento</span></div></div>
+                    <div class="card stat" style="padding:14px"><div><strong>🔥 @Model.Racha</strong><span>Racha</span></div></div>
+                </div>
+            </section>
+
+            @if (Model.Entrenador != null)
+            {
+                var e = Model.Entrenador;
+                <section class="card card-pad">
+                    <h2 class="section-title">Su entrenador/a</h2>
+                    <div class="person">
+                        <span class="avatar badge-@e.Color">@e.Iniciales</span>
+                        <div><b>@e.NombreCompleto</b><small>@e.Titulo</small></div>
+                    </div>
+                    <a class="btn btn-ghost btn-block" style="margin-top:16px" href="https://wa.me/@Formato.WhatsApp(e.Telefono)" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+                </section>
+            }
+        </div>
+    </div>
+}

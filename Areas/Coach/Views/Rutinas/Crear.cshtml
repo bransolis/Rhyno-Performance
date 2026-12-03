@@ -1,0 +1,56 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model PlanCrearVM
+@{
+    ViewData["Title"] = "Nueva rutina";
+}
+
+<a class="back-link" asp-action="Index">← Rutinas</a>
+<div class="page-head">
+    <div>
+        <h1>Nueva rutina</h1>
+        <p>Paso 1 de 2: datos del plan. En el paso 2 agrega las sesiones y los ejercicios.</p>
+    </div>
+</div>
+
+<form asp-action="Crear" method="post" class="card form-card">
+    <div class="form-grid">
+        <div class="form-group full">
+            <label asp-for="ClienteId" class="form-label"></label>
+            <select asp-for="ClienteId" asp-items="ViewBag.Clientes" class="form-control">
+                <option value="0">Seleccione un cliente…</option>
+            </select>
+            <span asp-validation-for="ClienteId" class="text-danger"></span>
+            <span class="form-hint">Si el cliente ya tiene una rutina activa, esta la reemplaza.</span>
+        </div>
+        <div class="form-group full">
+            <label asp-for="Nombre" class="form-label"></label>
+            <input asp-for="Nombre" class="form-control" placeholder="Ej.: Plan Fuerza — Fase 1" />
+            <span asp-validation-for="Nombre" class="text-danger"></span>
+        </div>
+        <div class="form-group full">
+            <label asp-for="Objetivo" class="form-label"></label>
+            <input asp-for="Objetivo" class="form-control" placeholder="Ej.: Hipertrofia de tren inferior" />
+        </div>
+        <div class="form-group">
+            <label asp-for="FechaInicio" class="form-label"></label>
+            <input asp-for="FechaInicio" class="form-control" />
+            <span asp-validation-for="FechaInicio" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="Semanas" class="form-label"></label>
+            <input asp-for="Semanas" class="form-control" min="1" max="52" />
+            <span asp-validation-for="Semanas" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="form-actions">
+        <a class="btn btn-ghost" asp-action="Index">Cancelar</a>
+        <button class="btn" type="submit">Continuar →</button>
+    </div>
+</form>

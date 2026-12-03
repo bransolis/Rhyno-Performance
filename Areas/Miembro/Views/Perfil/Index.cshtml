@@ -1,0 +1,61 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model ClienteDetalleVM
+@{
+    ViewData["Title"] = "Mi perfil";
+    var c = Model.Cliente;
+}
+
+<div class="page-head">
+    <div class="profile-head">
+        <span class="avatar avatar-lg badge-@Membresias.Color(c.Membresia)">@c.Iniciales</span>
+        <div>
+            <h1>@c.NombreCompleto</h1>
+            <div class="chips" style="margin-top:6px">
+                <span class="badge badge-@Membresias.Color(c.Membresia)">Plan @Formato.Nombre(c.Membresia)</span>
+                <span class="badge badge-@Formato.ColorEstado(c.Estado)">@Formato.Nombre(c.Estado)</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card card-pad">
+        <h2 class="section-title">Mis datos</h2>
+        <dl class="dl">
+            <dt>Correo</dt><dd>@c.Correo</dd>
+            <dt>Teléfono</dt><dd>@c.Telefono</dd>
+            <dt>Fecha de nacimiento</dt><dd>@(c.FechaNacimiento.HasValue ? Formato.Fecha(c.FechaNacimiento.Value) : "—")</dd>
+            <dt>Cliente desde</dt><dd>@Formato.Fecha(c.FechaIngreso)</dd>
+            <dt>Mensualidad</dt><dd>@Formato.Colones(Membresias.Precio(c.Membresia))</dd>
+            <dt>Mi objetivo</dt><dd>@(c.Objetivo ?? "—")</dd>
+        </dl>
+        <p class="form-hint" style="margin-top:16px">¿Algún dato está mal? Escríbale al gimnasio para corregirlo.</p>
+        <a class="btn btn-ghost btn-block" style="margin-top:10px" href="https://wa.me/50662860026" target="_blank" rel="noopener">WhatsApp del gimnasio</a>
+    </section>
+
+    @if (Model.Entrenador != null)
+    {
+        var e = Model.Entrenador;
+        <section class="card card-pad">
+            <h2 class="section-title">Mi entrenador/a</h2>
+            <div class="person">
+                <span class="avatar avatar-lg badge-@e.Color">@e.Iniciales</span>
+                <div><b style="font-size:16px">@e.NombreCompleto</b><small>@e.Titulo</small></div>
+            </div>
+            <div class="chips" style="margin:16px 0">
+                @foreach (var esp in e.ListaEspecialidades)
+                {
+                    <span class="badge">@esp</span>
+                }
+            </div>
+            <a class="btn btn-block" href="https://wa.me/@Formato.WhatsApp(e.Telefono)" target="_blank" rel="noopener">Escribir a @e.Nombre</a>
+        </section>
+    }
+</div>

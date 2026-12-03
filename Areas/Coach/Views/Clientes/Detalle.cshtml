@@ -1,0 +1,110 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model ClienteDetalleVM
+@{
+    var c = Model.Cliente;
+    ViewData["Title"] = c.NombreCompleto;
+}
+
+<a class="back-link" asp-action="Index">← Mis clientes</a>
+<div class="page-head">
+    <div class="profile-head">
+        <span class="avatar avatar-lg badge-@Membresias.Color(c.Membresia)">@c.Iniciales</span>
+        <div>
+            <h1>@c.NombreCompleto</h1>
+            <div class="chips" style="margin-top:6px">
+                <span class="badge badge-@Membresias.Color(c.Membresia)">@Formato.Nombre(c.Membresia)</span>
+                <span class="badge badge-@Formato.ColorEstado(c.Estado)">@Formato.Nombre(c.Estado)</span>
+                @if (c.FechaNacimiento.HasValue)
+                {
+                    <span class="badge">@Formato.Edad(c.FechaNacimiento) años</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-action="Editar" asp-route-id="@c.Id">Editar datos</a>
+        @if (Model.Plan != null)
+        {
+            <a class="btn" asp-controller="Rutinas" asp-action="Editar" asp-route-id="@Model.Plan.Id">Editar rutina</a>
+        }
+        else
+        {
+            <a class="btn" asp-controller="Rutinas" asp-action="Crear" asp-route-clienteId="@c.Id">Crear rutina</a>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(c.Observaciones))
+{
+    <div class="alert alert-warning">⚠ @c.Observaciones</div>
+}
+
+<div class="grid-main">
+    <div class="stack">
+        <partial name="_ResumenPlan" model="Model" />
+
+        <section class="card card-pad chart-card">
+            <h2 class="section-title">Avance físico</h2>
+            <partial name="_GraficoAvance" model="Model.Mediciones" />
+        </section>
+
+        <section class="card">
+            <h2 class="section-title card-pad" style="margin:0;padding-bottom:4px">Historial de mediciones</h2>
+            <partial name="_Mediciones" model="Model.Mediciones" />
+        </section>
+    </div>
+
+    <div class="stack">
+        <section class="card card-pad" id="medicion">
+            <h2 class="section-title">Registrar medición</h2>
+            <form asp-action="AgregarMedicion" asp-route-id="@c.Id" asp-fragment="medicion" method="post">
+                <div class="form-grid">
+                    <div class="form-group full">
+                        <label asp-for="NuevaMedicion.Fecha" class="form-label">Fecha</label>
+                        <input asp-for="NuevaMedicion.Fecha" class="form-control" />
+                        <span asp-validation-for="NuevaMedicion.Fecha" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="NuevaMedicion.PesoKg" class="form-label"></label>
+                        <input asp-for="NuevaMedicion.PesoKg" class="form-control" type="number" step="0.1" placeholder="70.5"
+                               value="@(Model.NuevaMedicion.PesoKg == 0 ? "" : Model.NuevaMedicion.PesoKg.ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+                        <span asp-validation-for="NuevaMedicion.PesoKg" class="text-danger"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="NuevaMedicion.GrasaPct" class="form-label"></label>
+                        <input asp-for="NuevaMedicion.GrasaPct" class="form-control" type="number" step="0.1" />
+                        <span asp-validation-for="NuevaMedicion.GrasaPct" class="text-danger"></span>
+                    </div>
+                    <div class="form-group full">
+                        <label asp-for="NuevaMedicion.CinturaCm" class="form-label"></label>
+                        <input asp-for="NuevaMedicion.CinturaCm" class="form-control" type="number" step="0.1" />
+                        <span asp-validation-for="NuevaMedicion.CinturaCm" class="text-danger"></span>
+                    </div>
+                    <div class="form-group full">
+                        <label asp-for="NuevaMedicion.Notas" class="form-label"></label>
+                        <input asp-for="NuevaMedicion.Notas" class="form-control" placeholder="Opcional" />
+                    </div>
+                </div>
+                <div class="form-actions"><button class="btn btn-block" type="submit">Guardar medición</button></div>
+            </form>
+        </section>
+
+        <section class="card card-pad">
+            <h2 class="section-title">Datos</h2>
+            <dl class="dl">
+                <dt>Teléfono</dt><dd>@c.Telefono</dd>
+                <dt>Correo</dt><dd>@c.Correo</dd>
+                <dt>Objetivo</dt><dd>@(c.Objetivo ?? "—")</dd>
+                <dt>Cliente desde</dt><dd>@Formato.Fecha(c.FechaIngreso)</dd>
+            </dl>
+            <a class="btn btn-ghost btn-block" style="margin-top:16px" href="https://wa.me/@Formato.WhatsApp(c.Telefono)" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+        </section>
+    </div>
+</div>

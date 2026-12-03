@@ -1,0 +1,80 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model List<CoachClienteFilaVM>
+@{
+    ViewData["Title"] = "Mis clientes";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Mis clientes</h1>
+        <p>@Model.Count cliente(s) asignados a usted</p>
+    </div>
+</div>
+
+<form method="get" class="toolbar">
+    <input class="form-control search" type="search" name="q" value="@ViewBag.Q" placeholder="Buscar cliente…" />
+    <button class="btn btn-ghost" type="submit">Buscar</button>
+</form>
+
+<div class="card">
+    @if (!Model.Any())
+    {
+        <div class="empty">No hay clientes.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Cliente</th><th>Rutina actual</th><th>Cumplimiento</th><th>Último peso</th><th>Estado</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model)
+                    {
+                        var c = f.Cliente;
+                        <tr>
+                            <td>
+                                <a class="person" asp-action="Detalle" asp-route-id="@c.Id">
+                                    <span class="avatar avatar-sm badge-@Membresias.Color(c.Membresia)">@c.Iniciales</span>
+                                    <div><b>@c.NombreCompleto</b><small>@(c.Objetivo ?? "Sin objetivo registrado")</small></div>
+                                </a>
+                            </td>
+                            <td>
+                                @if (f.Plan != null)
+                                {
+                                    <span>@f.Plan.Nombre</span><br /><small class="text-muted">Semana @Math.Min(f.Plan.SemanaActual(DateTime.Today), f.Plan.Semanas) de @f.Plan.Semanas</small>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-sm" asp-controller="Rutinas" asp-action="Crear" asp-route-clienteId="@c.Id">Crear rutina</a>
+                                }
+                            </td>
+                            <td style="min-width:130px">
+                                @if (f.Plan != null)
+                                {
+                                    <div class="progress green"><i style="width:@f.Cumplimiento%"></i></div>
+                                    <small class="text-muted">@f.Cumplimiento%</small>
+                                }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td>@Formato.Kg(f.UltimaMedicion?.PesoKg)</td>
+                            <td><span class="badge badge-@Formato.ColorEstado(c.Estado)">@Formato.Nombre(c.Estado)</span></td>
+                            <td>
+                                <div class="row-actions">
+                                    <a class="btn btn-ghost btn-sm" asp-action="Detalle" asp-route-id="@c.Id">Ver</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

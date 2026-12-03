@@ -1,0 +1,57 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Ejercicio
+
+<div asp-validation-summary="ModelOnly"></div>
+<div class="form-grid">
+    <div class="form-group full">
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" placeholder="Ej.: Sentadilla búlgara" />
+        <span asp-validation-for="Nombre" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="GrupoMuscular" class="form-label"></label>
+        <select asp-for="GrupoMuscular" asp-items="new SelectList(Ejercicio.Grupos)" class="form-control">
+            <option value="">Seleccione…</option>
+        </select>
+        <span asp-validation-for="GrupoMuscular" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="MusculoObjetivo" class="form-label"></label>
+        <input asp-for="MusculoObjetivo" class="form-control" placeholder="Ej.: Cuádriceps" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Equipo" class="form-label"></label>
+        <input asp-for="Equipo" class="form-control" list="equipos" placeholder="Ej.: Mancuernas" />
+        <datalist id="equipos">
+            <option value="Barra" /><option value="Mancuernas" /><option value="Máquina" /><option value="Polea" />
+            <option value="Peso corporal" /><option value="Kettlebell" /><option value="Banda elástica" /><option value="Balón medicinal" />
+        </datalist>
+        <span asp-validation-for="Equipo" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Dificultad" class="form-label"></label>
+        <select asp-for="Dificultad" asp-items="Html.GetEnumSelectList<Dificultad>()" class="form-control"></select>
+    </div>
+    <div class="form-group">
+        <label asp-for="SeriesSugeridas" class="form-label"></label>
+        <input asp-for="SeriesSugeridas" class="form-control" min="1" max="10" />
+        <span asp-validation-for="SeriesSugeridas" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="RepeticionesSugeridas" class="form-label"></label>
+        <input asp-for="RepeticionesSugeridas" class="form-control" placeholder="10-12 o 45 s" />
+    </div>
+    <div class="form-group full">
+        <label asp-for="GifUrl" class="form-label"></label>
+        <input asp-for="GifUrl" class="form-control" placeholder="https://… (opcional, luego vendrá de WorkoutX)" />
+        <span asp-validation-for="GifUrl" class="text-danger"></span>
+    </div>
+    <div class="form-group full">
+        <label asp-for="Instrucciones" class="form-label"></label>
+        <textarea asp-for="Instrucciones" class="form-control" rows="3"></textarea>
+    </div>
+</div>

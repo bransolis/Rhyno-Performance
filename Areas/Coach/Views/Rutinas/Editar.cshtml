@@ -1,0 +1,184 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model RutinaEditarVM
+@{
+    var p = Model.Plan;
+    ViewData["Title"] = p.Nombre;
+    var diasLibres = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday }
+                     .Where(d => !p.Sesiones.Any(s => s.Dia == d)).ToList();
+}
+
+<a class="back-link" asp-action="Index">← Rutinas</a>
+<div class="page-head">
+    <div>
+        <h1>@p.Nombre</h1>
+        <p>Rutina de <a asp-controller="Clientes" asp-action="Detalle" asp-route-id="@Model.Cliente.Id"><b>@Model.Cliente.NombreCompleto</b></a> · @Formato.Fecha(p.FechaInicio) — @Formato.Fecha(p.FechaFin)</p>
+    </div>
+    @if (!p.Activo)
+    {
+        <span class="badge badge-red">Esta rutina fue reemplazada</span>
+    }
+</div>
+
+<div class="grid-main">
+    <div class="stack">
+        @foreach (var s in p.Sesiones)
+        {
+            <section class="card session-block" id="sesion-@s.Id">
+                <div class="session-head">
+                    <span class="session-code">@s.Codigo</span>
+                    <div><h3>@s.Nombre</h3><small>@Formato.Dia(s.Dia) · @s.Ejercicios.Count ejercicio(s)</small></div>
+                    <form asp-action="EliminarSesion" asp-route-id="@p.Id" method="post" onsubmit="return confirm('¿Eliminar la sesión @s.Codigo con todos sus ejercicios?');">
+                        <input type="hidden" name="sesionId" value="@s.Id" />
+                        <button class="btn btn-ghost btn-sm" type="submit">Eliminar sesión</button>
+                    </form>
+                </div>
+
+                @if (s.Ejercicios.Any())
+                {
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead><tr><th>#</th><th>Ejercicio</th><th class="num">Series</th><th class="num">Reps</th><th class="num">Peso</th><th class="num">Descanso</th><th></th></tr></thead>
+                            <tbody>
+                                @for (int i = 0; i < s.Ejercicios.Count; i++)
+                                {
+                                    var it = s.Ejercicios[i];
+                                    Model.Ejercicios.TryGetValue(it.EjercicioId, out var ej);
+                                    <tr>
+                                        <td class="text-muted">@(i + 1)</td>
+                                        <td><b>@(ej?.Nombre ?? "Ejercicio eliminado")</b><br /><small class="text-muted">@ej?.GrupoMuscular · @ej?.Equipo</small></td>
+                                        <td class="num">@it.Series</td>
+                                        <td class="num">@it.Repeticiones</td>
+                                        <td class="num">@Formato.Kg(it.PesoKg)</td>
+                                        <td class="num">@it.DescansoSeg s</td>
+                                        <td>
+                                            <form asp-action="QuitarEjercicio" asp-route-id="@p.Id" method="post" class="row-actions">
+                                                <input type="hidden" name="sesionId" value="@s.Id" />
+                                                <input type="hidden" name="itemId" value="@it.Id" />
+                                                <button class="icon-btn danger" type="submit" title="Quitar" aria-label="Quitar @ej?.Nombre">
+                                                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty" style="padding:22px">Agregue el primer ejercicio de esta sesión.</div>
+                }
+
+                <form asp-action="AgregarEjercicio" asp-route-id="@p.Id" method="post" class="session-add">
+                    <input type="hidden" name="sesionId" value="@s.Id" />
+                    <div>
+                        <label class="form-label">Ejercicio</label>
+                        <select name="ejercicioId" class="form-control" required>
+                            <option value="">Seleccione…</option>
+                            @foreach (var grupo in Model.Catalogo.GroupBy(e => e.GrupoMuscular))
+                            {
+                                <optgroup label="@grupo.Key">
+                                    @foreach (var e in grupo)
+                                    {
+                                        <option value="@e.Id">@e.Nombre (@e.SeriesSugeridas×@e.RepeticionesSugeridas)</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                    </div>
+                    <div><label class="form-label">Series</label><input name="series" type="number" min="1" max="10" value="3" class="form-control" required /></div>
+                    <div><label class="form-label">Reps</label><input name="repeticiones" value="10-12" class="form-control" maxlength="20" /></div>
+                    <div><label class="form-label">Peso kg</label><input name="pesoKg" type="number" min="0" max="500" step="0.5" class="form-control" /></div>
+                    <div><label class="form-label">Descanso s</label><input name="descansoSeg" type="number" min="0" max="600" step="15" value="60" class="form-control" /></div>
+                    <button class="btn" type="submit">Agregar</button>
+                </form>
+            </section>
+        }
+
+        @if (diasLibres.Any())
+        {
+            <section class="card card-pad">
+                <h2 class="section-title">Agregar sesión</h2>
+                <form asp-action="AgregarSesion" asp-route-id="@p.Id" method="post" class="form-grid" style="grid-template-columns:2fr 1fr auto;align-items:end">
+                    <div class="form-group">
+                        <label class="form-label">Nombre de la sesión</label>
+                        <input name="nombre" class="form-control" placeholder="Ej.: Pecho y tríceps" required maxlength="60" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Día</label>
+                        <select name="dia" class="form-control">
+                            @foreach (var d in diasLibres)
+                            {
+                                <option value="@((int)d)">@Formato.Dia(d)</option>
+                            }
+                        </select>
+                    </div>
+                    <button class="btn" type="submit">+ Agregar</button>
+                </form>
+            </section>
+        }
+    </div>
+
+    <div class="stack">
+        <section class="card card-pad">
+            <h2 class="section-title">
+                Validaciones
+                @if (Model.EsValida)
+                {
+                    <span class="badge badge-green">Lista</span>
+                }
+                else
+                {
+                    <span class="badge badge-yellow">Incompleta</span>
+                }
+            </h2>
+            <ul class="checks">
+                @foreach (var (ok, texto) in Model.Validaciones)
+                {
+                    <li>
+                        @if (ok)
+                        {
+                            <svg class="svg-icon ok" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+                        }
+                        else
+                        {
+                            <svg class="svg-icon no" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                        }
+                        <span class="@(ok ? "" : "text-muted")">@texto</span>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="card card-pad">
+            <h2 class="section-title">Datos del plan</h2>
+            <form asp-action="GuardarDatos" asp-route-id="@p.Id" method="post" class="form-grid">
+                <div class="form-group full">
+                    <label class="form-label" for="nombre">Nombre</label>
+                    <input id="nombre" name="nombre" value="@p.Nombre" class="form-control" required maxlength="80" />
+                </div>
+                <div class="form-group full">
+                    <label class="form-label" for="objetivo">Objetivo</label>
+                    <input id="objetivo" name="objetivo" value="@p.Objetivo" class="form-control" maxlength="200" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fechaInicio">Inicio</label>
+                    <input id="fechaInicio" name="fechaInicio" type="date" value="@p.FechaInicio.ToString("yyyy-MM-dd")" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="semanas">Semanas</label>
+                    <input id="semanas" name="semanas" type="number" min="1" max="52" value="@p.Semanas" class="form-control" required />
+                </div>
+                <div class="form-group full"><button class="btn btn-ghost btn-block" type="submit">Guardar datos</button></div>
+            </form>
+        </section>
+    </div>
+</div>

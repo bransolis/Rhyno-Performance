@@ -1,0 +1,100 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model CoachDashboardVM
+@{
+    ViewData["Title"] = "Hoy";
+}
+
+<div class="page-head">
+    <div>
+        <h1>¡Hola, @Model.Entrenador.Nombre!</h1>
+        <p>@Formato.Dia(DateTime.Today.DayOfWeek), @Formato.Fecha(DateTime.Today)</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn" asp-controller="Rutinas" asp-action="Crear">+ Nueva rutina</a>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="card stat">
+        <span class="stat-icon badge-cyan"><svg class="svg-icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /></svg></span>
+        <div><strong>@Model.MisClientes</strong><span>Mis clientes</span></div>
+    </div>
+    <div class="card stat">
+        <span class="stat-icon badge-orange"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" /></svg></span>
+        <div><strong>@Model.SesionesHoy</strong><span>Sesiones hoy</span></div>
+    </div>
+    <div class="card stat">
+        <span class="stat-icon badge-green"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg></span>
+        <div><strong>@Model.CumplimientoPromedio%</strong><span>Cumplimiento promedio</span></div>
+    </div>
+    <div class="card stat">
+        <span class="stat-icon badge-yellow"><svg class="svg-icon" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1" /></svg></span>
+        <div><strong>@Model.SinPlan</strong><span>Clientes sin rutina</span></div>
+    </div>
+</div>
+
+<div class="grid-main">
+    <section class="card card-pad">
+        <h2 class="section-title">Entrenan hoy</h2>
+        @if (!Model.Hoy.Any())
+        {
+            <div class="empty">Ningún cliente tiene sesión programada hoy.</div>
+        }
+        @foreach (var (c, s, hecho) in Model.Hoy)
+        {
+            <div class="list-item">
+                <a class="person" asp-controller="Clientes" asp-action="Detalle" asp-route-id="@c.Id">
+                    <span class="avatar badge-@Membresias.Color(c.Membresia)">@c.Iniciales</span>
+                    <div><b>@c.NombreCompleto</b><small>Sesión @s.Codigo · @s.Nombre · @s.Ejercicios.Count ejercicios</small></div>
+                </a>
+                @if (hecho)
+                {
+                    <span class="badge badge-green">✓ Completada</span>
+                }
+                else
+                {
+                    <span class="badge">Pendiente</span>
+                }
+            </div>
+        }
+    </section>
+
+    <div class="stack">
+        <section class="card card-pad">
+            <h2 class="section-title">Sin rutina asignada</h2>
+            @if (!Model.ClientesSinPlan.Any())
+            {
+                <p class="text-muted">Todos sus clientes tienen rutina.</p>
+            }
+            @foreach (var c in Model.ClientesSinPlan)
+            {
+                <div class="list-item">
+                    <span class="person"><span class="avatar avatar-sm">@c.Iniciales</span><b>@c.NombreCompleto</b></span>
+                    <a class="btn btn-sm" asp-controller="Rutinas" asp-action="Crear" asp-route-clienteId="@c.Id">Crear rutina</a>
+                </div>
+            }
+        </section>
+
+        <section class="card card-pad">
+            <h2 class="section-title">Rutinas por terminar</h2>
+            @if (!Model.PorTerminar.Any())
+            {
+                <p class="text-muted">Ninguna termina en las próximas 2 semanas.</p>
+            }
+            @foreach (var (c, p) in Model.PorTerminar)
+            {
+                <div class="list-item">
+                    <div class="person"><div><b>@c.NombreCompleto</b><small>@p.Nombre · termina @Formato.FechaCorta(p.FechaFin)</small></div></div>
+                    <a class="btn btn-ghost btn-sm" asp-controller="Rutinas" asp-action="Crear" asp-route-clienteId="@c.Id">Renovar</a>
+                </div>
+            }
+        </section>
+    </div>
+</div>

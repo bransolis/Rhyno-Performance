@@ -1,0 +1,48 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model ClienteCoachEditarVM
+@{
+    ViewData["Title"] = "Editar datos";
+}
+
+<a class="back-link" asp-action="Detalle" asp-route-id="@Model.Id">← @Model.NombreCompleto</a>
+<div class="page-head">
+    <div>
+        <h1>Editar datos de @Model.NombreCompleto</h1>
+        <p>La membresía, el estado y el entrenador asignado solo los cambia el administrador.</p>
+    </div>
+</div>
+
+<form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="card form-card">
+    <input type="hidden" asp-for="Id" />
+    <div class="form-grid">
+        <div class="form-group">
+            <label asp-for="Correo" class="form-label"></label>
+            <input asp-for="Correo" class="form-control" type="email" />
+            <span asp-validation-for="Correo" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="Telefono" class="form-label"></label>
+            <input asp-for="Telefono" class="form-control" />
+            <span asp-validation-for="Telefono" class="text-danger"></span>
+        </div>
+        <div class="form-group full">
+            <label asp-for="Objetivo" class="form-label"></label>
+            <input asp-for="Objetivo" class="form-control" />
+        </div>
+        <div class="form-group full">
+            <label asp-for="Observaciones" class="form-label"></label>
+            <textarea asp-for="Observaciones" class="form-control" rows="3"></textarea>
+        </div>
+    </div>
+    <div class="form-actions">
+        <a class="btn btn-ghost" asp-action="Detalle" asp-route-id="@Model.Id">Cancelar</a>
+        <button class="btn" type="submit">Guardar</button>
+    </div>
+</form>

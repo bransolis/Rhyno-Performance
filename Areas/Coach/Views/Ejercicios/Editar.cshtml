@@ -1,0 +1,23 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model Ejercicio
+@{
+    ViewData["Title"] = "Editar ejercicio";
+}
+
+<a class="back-link" asp-action="Index">← Ejercicios</a>
+<div class="page-head"><h1>Editar @Model.Nombre</h1></div>
+
+<form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="card form-card">
+    <partial name="_FormEjercicio" model="Model" />
+    <div class="form-actions">
+        <a class="btn btn-ghost" asp-action="Index">Cancelar</a>
+        <button class="btn" type="submit">Guardar cambios</button>
+    </div>
+</form>

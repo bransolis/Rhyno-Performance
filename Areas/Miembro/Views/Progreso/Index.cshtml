@@ -1,0 +1,82 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model ProgresoVM
+@{
+    ViewData["Title"] = "Mi avance";
+    var meds = Model.Mediciones;
+    var primera = meds.FirstOrDefault();
+    var ultima = meds.LastOrDefault();
+    decimal? cambioPeso = primera != null && ultima != null && meds.Count > 1 ? ultima.PesoKg - primera.PesoKg : null;
+    decimal? cambioGrasa = primera?.GrasaPct != null && ultima?.GrasaPct != null && meds.Count > 1 ? ultima.GrasaPct - primera.GrasaPct : null;
+    string Signo(decimal? v) => v > 0 ? "+" : "";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Mi avance</h1>
+        <p>Sus mediciones las registra su entrenador/a en cada evaluación.</p>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="card stat">
+        <span class="stat-icon badge-cyan"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 3h12l3 18H3z" /><path d="M9 9a3 3 0 0 1 6 0" /></svg></span>
+        <div>
+            <strong>@Formato.Kg(ultima?.PesoKg)</strong>
+            <span>Peso actual @(cambioPeso.HasValue ? $"({Signo(cambioPeso)}{Formato.Num(cambioPeso)} kg)" : "")</span>
+        </div>
+    </div>
+    <div class="card stat">
+        <span class="stat-icon badge-orange"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2s6 7 6 12a6 6 0 0 1-12 0c0-5 6-12 6-12z" /></svg></span>
+        <div>
+            <strong>@Formato.Num(ultima?.GrasaPct, "%")</strong>
+            <span>% de grasa @(cambioGrasa.HasValue ? $"({Signo(cambioGrasa)}{Formato.Num(cambioGrasa)} pts)" : "")</span>
+        </div>
+    </div>
+    <div class="card stat">
+        <span class="stat-icon badge-green"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg></span>
+        <div><strong>@Model.Cumplimiento%</strong><span>Cumplimiento del plan</span></div>
+    </div>
+    <div class="card stat">
+        <span class="stat-icon badge-yellow"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5" /></svg></span>
+        <div><strong>@Model.Racha</strong><span>Racha · @Model.TotalEntrenamientos entrenos en total</span></div>
+    </div>
+</div>
+
+<div class="grid-main">
+    <div class="stack">
+        <section class="card card-pad chart-card">
+            <h2 class="section-title">Peso y % de grasa</h2>
+            <partial name="_GraficoAvance" model="Model.Mediciones" />
+        </section>
+        <section class="card">
+            <h2 class="section-title card-pad" style="margin:0;padding-bottom:4px">Historial</h2>
+            <partial name="_Mediciones" model="Model.Mediciones" />
+        </section>
+    </div>
+
+    <section class="card card-pad">
+        <h2 class="section-title">Últimas 5 semanas</h2>
+        <div class="calendar">
+            @foreach (var d in new[] { "L", "K", "M", "J", "V", "S", "D" })
+            {
+                <span class="dow">@d</span>
+            }
+            @foreach (var d in Model.Calendario)
+            {
+                <span class="day @d.Clase" title="@Formato.Fecha(d.Fecha)">@d.Fecha.Day</span>
+            }
+        </div>
+        <div class="chart-legend" style="flex-wrap:wrap;margin-top:14px">
+            <span><i style="background:var(--green)"></i>Entrenó</span>
+            <span><i style="background:var(--red-soft)"></i>No registrado</span>
+            <span><i style="border:1px dashed var(--muted)"></i>Programado</span>
+        </div>
+    </section>
+</div>
