@@ -1,0 +1,49 @@
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@model ClienteDetalleVM
+@{
+    var plan = Model.Plan;
+}
+
+<section class="card card-pad">
+    <h2 class="section-title">Rutina actual</h2>
+    @if (plan == null)
+    {
+        <p class="text-muted">Este cliente todavía no tiene una rutina asignada.</p>
+    }
+    else
+    {
+        int semana = plan.SemanaActual(DateTime.Today);
+        <div class="list-item" style="padding-top:0;border:0">
+            <div>
+                <b style="font-size:16px">@plan.Nombre</b>
+                @if (!string.IsNullOrEmpty(plan.Objetivo))
+                {
+                    <small class="text-muted" style="display:block">@plan.Objetivo</small>
+                }
+            </div>
+            <span class="badge badge-orange">@(semana == 0 ? "Empieza " + Formato.FechaCorta(plan.FechaInicio) : semana > plan.Semanas ? "Finalizado" : $"Semana {semana} de {plan.Semanas}")</span>
+        </div>
+
+        <div class="week-bar" style="margin:6px 0 8px">
+            @for (int w = 1; w <= plan.Semanas; w++)
+            {
+                <i class="@(w < semana ? "done" : w == semana ? "current" : "")" title="Semana @w"></i>
+            }
+        </div>
+        <small class="text-muted">@Formato.Fecha(plan.FechaInicio) — @Formato.Fecha(plan.FechaFin)</small>
+
+        <div class="stats" style="grid-template-columns:repeat(3,1fr);margin:18px 0;gap:12px">
+            <div class="card stat" style="padding:14px"><div><strong>@Model.Cumplimiento%</strong><span>Cumplimiento</span></div></div>
+            <div class="card stat" style="padding:14px"><div><strong>@Model.Completados</strong><span>Sesiones hechas</span></div></div>
+            <div class="card stat" style="padding:14px"><div><strong>🔥 @Model.Racha</strong><span>Racha</span></div></div>
+        </div>
+
+        @foreach (var s in plan.Sesiones)
+        {
+            <div class="list-item">
+                <span><b>Sesión @s.Codigo · @s.Nombre</b><small class="text-muted" style="display:block">@Formato.Dia(s.Dia) · @s.Ejercicios.Count ejercicios</small></span>
+            </div>
+        }
+    }
+</section>

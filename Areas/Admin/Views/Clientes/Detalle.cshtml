@@ -1,0 +1,89 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model ClienteDetalleVM
+@{
+    var c = Model.Cliente;
+    ViewData["Title"] = c.NombreCompleto;
+}
+
+<a class="back-link" asp-action="Index">← Clientes</a>
+<div class="page-head">
+    <div class="profile-head">
+        <span class="avatar avatar-lg badge-@Membresias.Color(c.Membresia)">@c.Iniciales</span>
+        <div>
+            <h1>@c.NombreCompleto</h1>
+            <div class="chips" style="margin-top:6px">
+                <span class="badge badge-@Membresias.Color(c.Membresia)">@Formato.Nombre(c.Membresia)</span>
+                <span class="badge badge-@Formato.ColorEstado(c.Estado)">@Formato.Nombre(c.Estado)</span>
+                @if (c.FechaNacimiento.HasValue)
+                {
+                    <span class="badge">@Formato.Edad(c.FechaNacimiento) años</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-action="Editar" asp-route-id="@c.Id">Editar</a>
+        <form asp-action="Eliminar" asp-route-id="@c.Id" method="post" onsubmit="return confirm('¿Eliminar a @c.NombreCompleto? Su plan activo también se desactivará.');">
+            <button class="btn btn-ghost" type="submit" style="color:var(--red-text)">Eliminar</button>
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(c.Observaciones))
+{
+    <div class="alert alert-warning">⚠ @c.Observaciones</div>
+}
+
+<div class="grid-main">
+    <div class="stack">
+        <partial name="_ResumenPlan" model="Model" />
+
+        <section class="card card-pad chart-card">
+            <h2 class="section-title">Avance físico</h2>
+            <partial name="_GraficoAvance" model="Model.Mediciones" />
+        </section>
+
+        <section class="card">
+            <h2 class="section-title card-pad" style="margin:0;padding-bottom:4px">Historial de mediciones</h2>
+            <partial name="_Mediciones" model="Model.Mediciones" />
+        </section>
+    </div>
+
+    <div class="stack">
+        <section class="card card-pad">
+            <h2 class="section-title">Datos</h2>
+            <dl class="dl">
+                <dt>Teléfono</dt><dd>@c.Telefono</dd>
+                <dt>Correo</dt><dd>@c.Correo</dd>
+                <dt>Mensualidad</dt><dd>@Formato.Colones(Membresias.Precio(c.Membresia))</dd>
+                <dt>Objetivo</dt><dd>@(c.Objetivo ?? "—")</dd>
+                <dt>Cliente desde</dt><dd>@Formato.Fecha(c.FechaIngreso)</dd>
+            </dl>
+            <a class="btn btn-ghost btn-block" style="margin-top:16px" href="https://wa.me/@Formato.WhatsApp(c.Telefono)" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+        </section>
+
+        <section class="card card-pad">
+            <h2 class="section-title">Entrenador responsable</h2>
+            @if (Model.Entrenador != null)
+            {
+                var e = Model.Entrenador;
+                <div class="person">
+                    <span class="avatar badge-@e.Color">@e.Iniciales</span>
+                    <div><b>@e.NombreCompleto</b><small>@e.Titulo</small></div>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted">Este cliente no tiene entrenador asignado.</p>
+            }
+            <a class="btn btn-ghost btn-block" style="margin-top:16px" asp-action="Editar" asp-route-id="@c.Id">@(Model.Entrenador == null ? "Asignar entrenador" : "Cambiar entrenador")</a>
+        </section>
+    </div>
+</div>

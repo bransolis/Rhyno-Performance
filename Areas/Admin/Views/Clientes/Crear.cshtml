@@ -1,0 +1,23 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model Cliente
+@{
+    ViewData["Title"] = "Nuevo cliente";
+}
+
+<a class="back-link" asp-action="Index">← Clientes</a>
+<div class="page-head"><h1>Nuevo cliente</h1></div>
+
+<form asp-action="Crear" method="post" class="card form-card">
+    <partial name="_FormCliente" model="Model" />
+    <div class="form-actions">
+        <a class="btn btn-ghost" asp-action="Index">Cancelar</a>
+        <button class="btn" type="submit">Crear cliente</button>
+    </div>
+</form>

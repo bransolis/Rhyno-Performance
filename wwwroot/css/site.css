@@ -1343,3 +1343,78 @@ p {
 .site-footer .container {
     align-items: center;
 }
+/* ---------- NAVEGADOR DE SEMANAS (cliente) ---------- */
+.week-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+    .week-nav h2 {
+        font-size: 20px;
+    }
+
+    .week-nav small {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 2px;
+    }
+
+.week-arrows {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+    .week-arrows button:disabled {
+        opacity: .35;
+        cursor: not-allowed;
+    }
+
+.session {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 16px 20px;
+    margin-bottom: 10px;
+}
+
+    .session.today {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+    }
+
+.session-date {
+    width: 44px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+    .session-date small {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+    }
+
+    .session-date b {
+        font-size: 20px;
+    }
+
+.session-info {
+    flex: 1;
+    min-width: 0;
+}
+
+    .session-info b {
+        display: block;
+        font-size: 15px;
+    }
+
+    .session-info span {
+        font-size: 13px;
+        color: var(--muted);
+    }

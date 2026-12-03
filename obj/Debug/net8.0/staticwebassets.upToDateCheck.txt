@@ -1,5 +1,4 @@
 wwwroot\css\panel.css
-wwwroot\css\site.css
 wwwroot\favicon.ico
 wwwroot\img\logo-blanco.png
 wwwroot\img\logo-negro.png
@@ -62,3 +61,4 @@ wwwroot\lib\jquery\dist\jquery.js
 wwwroot\lib\jquery\dist\jquery.min.js
 wwwroot\lib\jquery\dist\jquery.min.map
 wwwroot\lib\jquery\LICENSE.txt
+wwwroot\css\site.css

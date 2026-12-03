@@ -1,0 +1,49 @@
+@using RhynoPerformance.Models.Entidades
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Entrenador
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="form-grid">
+    <div class="form-group">
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" />
+        <span asp-validation-for="Nombre" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Apellidos" class="form-label"></label>
+        <input asp-for="Apellidos" class="form-control" />
+        <span asp-validation-for="Apellidos" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Correo" class="form-label"></label>
+        <input asp-for="Correo" class="form-control" type="email" />
+        <span asp-validation-for="Correo" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Telefono" class="form-label"></label>
+        <input asp-for="Telefono" class="form-control" placeholder="8888-8888" />
+        <span asp-validation-for="Telefono" class="text-danger"></span>
+    </div>
+    <div class="form-group full">
+        <label asp-for="Titulo" class="form-label"></label>
+        <input asp-for="Titulo" class="form-control" placeholder="Ej.: Personal Trainer certificado" />
+    </div>
+    <div class="form-group full">
+        <label asp-for="Especialidades" class="form-label"></label>
+        <input asp-for="Especialidades" class="form-control" placeholder="Separadas por coma: Fuerza, Movilidad, Adulto mayor" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Color" class="form-label">Color del avatar</label>
+        <select asp-for="Color" class="form-control">
+            <option value="orange">Naranja</option>
+            <option value="cyan">Cian</option>
+            <option value="purple">Morado</option>
+            <option value="yellow">Amarillo</option>
+        </select>
+    </div>
+    <div class="form-group" style="align-content:end">
+        <label class="form-label" style="display:flex;gap:8px;align-items:center;cursor:pointer">
+            <input asp-for="Activo" type="checkbox" /> Entrenador activo
+        </label>
+    </div>
+</div>

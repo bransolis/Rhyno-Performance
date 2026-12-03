@@ -142,7 +142,7 @@ namespace RhynoPerformance.Models.ViewModels
     {
         public Sesion Sesion { get; set; } = null!;
         public DateTime Fecha { get; set; }
-        public string Estado { get; set; } = "pendiente";   // hecho | hoy | pendiente | perdido
+        public string Estado { get; set; } = "pendiente";   // hecho | hoy | pendiente | perdido | proxima
     }
 
     public class MiPlanVM
@@ -151,6 +151,12 @@ namespace RhynoPerformance.Models.ViewModels
         public Entrenador? Entrenador { get; set; }
         public PlanEntrenamiento? Plan { get; set; }
         public int SemanaActual { get; set; }
+
+        // Semana que el cliente está viendo (puede moverse hacia atrás o adelante)
+        public int SemanaVista { get; set; }
+        public DateTime InicioSemanaVista { get; set; }
+        public DateTime FinSemanaVista => InicioSemanaVista.AddDays(6);
+
         public List<SesionSemanaItem> Semana { get; set; } = new();
         public Sesion? Hoy { get; set; }
         public bool HoyHecho { get; set; }

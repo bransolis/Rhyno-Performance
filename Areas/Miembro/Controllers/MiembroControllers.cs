@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using RhynoPerformance.Models.Entidades;
 using RhynoPerformance.Models.ViewModels;
 using RhynoPerformance.Repositories;
@@ -35,7 +35,8 @@ namespace RhynoPerformance.Areas.Miembro.Controllers
             _entrenamientos = entrenamientos;
         }
 
-        public IActionResult Index()
+        // semana = número de semana del plan que se quiere ver (flechas ‹ ›). Sin valor: la semana actual.
+        public IActionResult Index(int? semana)
         {
             var cliente = _clientes.ObtenerPorId(UsuarioDemo.ClienteId)!;
             var hoy = DateTime.Today;
@@ -53,16 +54,25 @@ namespace RhynoPerformance.Areas.Miembro.Controllers
             vm.Cumplimiento = CalculadoraCumplimiento.Porcentaje(plan, hechos, hoy);
             vm.Racha = CalculadoraCumplimiento.Racha(plan, hechos, hoy);
 
-            // Sesiones de la semana en curso (lunes a domingo)
-            var lunes = hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7));
-            foreach (var s in plan.Sesiones.OrderBy(s => PlanRepositoryMemoria.OrdenDia(s.Dia)))
+            // Semana que se va a mostrar: la que pidió el cliente, o la actual (siempre dentro del plan)
+            int semanaPorDefecto = Math.Clamp(vm.SemanaActual, 1, plan.Semanas);
+            vm.SemanaVista = Math.Clamp(semana ?? semanaPorDefecto, 1, plan.Semanas);
+            vm.InicioSemanaVista = plan.FechaInicio.Date.AddDays((vm.SemanaVista - 1) * 7);
+            bool esSemanaActual = vm.SemanaVista == vm.SemanaActual;
+
+            foreach (var s in plan.Sesiones)
             {
-                var fecha = lunes.AddDays(PlanRepositoryMemoria.OrdenDia(s.Dia) - 1);
+                int desfase = ((int)s.Dia - (int)vm.InicioSemanaVista.DayOfWeek + 7) % 7;
+                var fecha = vm.InicioSemanaVista.AddDays(desfase);
                 bool hecho = hechos.Any(h => h.SesionId == s.Id && h.Fecha.Date == fecha);
-                string estado = hecho ? "hecho" : fecha == hoy ? "hoy" : fecha < hoy ? "perdido" : "pendiente";
-                if (fecha < plan.FechaInicio || fecha > plan.FechaFin) estado = "fuera";
+                string estado = hecho ? "hecho"
+                    : fecha == hoy ? "hoy"
+                    : fecha < hoy ? "perdido"
+                    : esSemanaActual ? "pendiente"
+                    : "proxima";
                 vm.Semana.Add(new SesionSemanaItem { Sesion = s, Fecha = fecha, Estado = estado });
             }
+            vm.Semana = vm.Semana.OrderBy(it => it.Fecha).ToList();
 
             bool planEnCurso = vm.SemanaActual >= 1 && vm.SemanaActual <= plan.Semanas;
             vm.Hoy = planEnCurso ? plan.SesionesDelDia(hoy.DayOfWeek).FirstOrDefault() : null;

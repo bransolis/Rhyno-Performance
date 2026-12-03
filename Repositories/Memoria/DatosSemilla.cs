@@ -117,8 +117,8 @@ namespace RhynoPerformance.Repositories.Memoria
                 EntrenadorId = 1,
                 Nombre = "Plan Fuerza — Fase 1",
                 Objetivo = "Base de fuerza con énfasis en tren superior",
-                FechaInicio = lunesDeEstaSemana.AddDays(-21),
-                Semanas = 8,
+                FechaInicio = lunesDeEstaSemana.AddDays(-56),   // empezó hace 8 semanas
+                Semanas = 20,
                 Sesiones =
                 {
                     Se("A", "Pecho y tríceps", DayOfWeek.Monday, It(1, 4, "8-10", 35, 90), It(2, 3, "10-12", 12), It(3, 3, "12-15", 25), It(4, 3, "12-15", 20)),
@@ -199,7 +199,7 @@ namespace RhynoPerformance.Repositories.Memoria
                         });
                     }
             }
-            Historial(planMaria, 3, 7);
+            Historial(planMaria, 3, 7, 14, 22, 27);   // algunas sesiones "no registradas" para que se vea el historial
             Historial(planValeria);
             Historial(planCarlos, 2);
             Historial(planJose, 1, 4, 5);

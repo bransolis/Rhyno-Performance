@@ -1,0 +1,24 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model Cliente
+@{
+    ViewData["Title"] = "Editar cliente";
+}
+
+<a class="back-link" asp-action="Detalle" asp-route-id="@Model.Id">← @Model.NombreCompleto</a>
+<div class="page-head"><h1>Editar a @Model.NombreCompleto</h1></div>
+
+<form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="card form-card">
+    <input type="hidden" asp-for="Id" />
+    <partial name="_FormCliente" model="Model" />
+    <div class="form-actions">
+        <a class="btn btn-ghost" asp-action="Detalle" asp-route-id="@Model.Id">Cancelar</a>
+        <button class="btn" type="submit">Guardar cambios</button>
+    </div>
+</form>

@@ -1,0 +1,21 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model EjerciciosVM
+@{
+    ViewData["Title"] = "Ejercicios";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Catálogo de ejercicios</h1>
+        <p>Vista de consulta. Los ejercicios los agregan y editan los entrenadores.</p>
+    </div>
+</div>
+
+<partial name="_CatalogoEjercicios" model="Model" />

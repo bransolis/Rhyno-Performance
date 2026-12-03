@@ -1,0 +1,58 @@
+@using RhynoPerformance.Models.Entidades
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Cliente
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="form-grid">
+    <div class="form-group">
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" />
+        <span asp-validation-for="Nombre" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Apellidos" class="form-label"></label>
+        <input asp-for="Apellidos" class="form-control" />
+        <span asp-validation-for="Apellidos" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Correo" class="form-label"></label>
+        <input asp-for="Correo" class="form-control" type="email" />
+        <span asp-validation-for="Correo" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="Telefono" class="form-label"></label>
+        <input asp-for="Telefono" class="form-control" placeholder="8888-8888" />
+        <span asp-validation-for="Telefono" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="FechaNacimiento" class="form-label"></label>
+        <input asp-for="FechaNacimiento" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="FechaIngreso" class="form-label"></label>
+        <input asp-for="FechaIngreso" class="form-control" />
+    </div>
+    <div class="form-group">
+        <label asp-for="Membresia" class="form-label"></label>
+        <select asp-for="Membresia" asp-items="Html.GetEnumSelectList<TipoMembresia>()" class="form-control"></select>
+    </div>
+    <div class="form-group">
+        <label asp-for="Estado" class="form-label"></label>
+        <select asp-for="Estado" asp-items="Html.GetEnumSelectList<EstadoCliente>()" class="form-control"></select>
+    </div>
+    <div class="form-group full">
+        <label asp-for="EntrenadorId" class="form-label"></label>
+        <select asp-for="EntrenadorId" asp-items="ViewBag.Entrenadores as SelectList" class="form-control">
+            <option value="">Sin asignar</option>
+        </select>
+    </div>
+    <div class="form-group full">
+        <label asp-for="Objetivo" class="form-label"></label>
+        <input asp-for="Objetivo" class="form-control" placeholder="Ej.: Ganar fuerza y bajar el porcentaje de grasa" />
+    </div>
+    <div class="form-group full">
+        <label asp-for="Observaciones" class="form-label"></label>
+        <textarea asp-for="Observaciones" class="form-control" rows="3" placeholder="Lesiones, condiciones médicas o notas importantes"></textarea>
+    </div>
+</div>

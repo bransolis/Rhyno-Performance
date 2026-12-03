@@ -1,0 +1,76 @@
+@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model List<EntrenadorTarjetaVM>
+@{
+    ViewData["Title"] = "Entrenadores";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Gestión de entrenadores</h1>
+        <p>@Model.Count entrenador(es) · @Model.Sum(t => t.Clientes) cliente(s) asignados</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn" asp-action="Crear">+ Nuevo entrenador</a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card empty">Todavía no hay entrenadores registrados.</div>
+}
+else
+{
+    <div class="trainer-cards">
+        @foreach (var t in Model)
+        {
+            var e = t.Entrenador;
+            <article class="card trainer-card">
+                <div class="person">
+                    <span class="avatar avatar-lg badge-@e.Color">@e.Iniciales</span>
+                    <div>
+                        <b style="font-size:16px">@e.NombreCompleto</b>
+                        <small>@(e.Titulo ?? "Entrenador")</small>
+                    </div>
+                </div>
+
+                <div class="chips">
+                    @if (!e.Activo)
+                    {
+                        <span class="badge badge-red">Inactivo</span>
+                    }
+                    @foreach (var esp in e.ListaEspecialidades.Take(4))
+                    {
+                        <span class="badge">@esp</span>
+                    }
+                    @if (e.ListaEspecialidades.Count() > 4)
+                    {
+                        <span class="badge">+@(e.ListaEspecialidades.Count() - 4)</span>
+                    }
+                </div>
+
+                <div class="meta">
+                    <div><b>@t.Clientes</b>clientes</div>
+                    <div><b>@t.PlanesActivos</b>rutinas activas</div>
+                    <div><b>@e.Telefono</b>teléfono</div>
+                </div>
+
+                <div class="row-actions">
+                    <a class="btn btn-ghost btn-sm" asp-action="Editar" asp-route-id="@e.Id">Editar</a>
+                    <a class="btn btn-ghost btn-sm" href="https://wa.me/@Formato.WhatsApp(e.Telefono)" target="_blank" rel="noopener">WhatsApp</a>
+                    <form asp-action="Eliminar" asp-route-id="@e.Id" method="post" onsubmit="return confirm('¿Eliminar a @e.NombreCompleto?');">
+                        <button class="icon-btn danger" type="submit" title="Eliminar" aria-label="Eliminar @e.NombreCompleto">
+                            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                        </button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+}

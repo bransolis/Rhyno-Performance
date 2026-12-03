@@ -1,4 +1,4 @@
-@using RhynoPerformance.Models.Entidades
+﻿@using RhynoPerformance.Models.Entidades
 @using RhynoPerformance.Models.ViewModels
 @using RhynoPerformance.Services
 @using Microsoft.AspNetCore.Mvc.Rendering
@@ -60,12 +60,36 @@ else
                 </section>
             }
 
-            @* ---- Semana ---- *@
-            <section class="card card-pad">
-                <h2 class="section-title">
-                    Esta semana
-                    <a class="btn btn-ghost btn-sm" asp-controller="Progreso" asp-action="Index">Ver mi avance</a>
-                </h2>
+            @* ---- Semana (con flechas para ver semanas anteriores y próximas) ---- *@
+            <section class="card card-pad" id="semana">
+                <div class="list-item" style="padding-top:0;border:0;gap:12px;flex-wrap:wrap">
+                    <div>
+                        <h2 class="section-title" style="margin:0">Semana del @Formato.FechaCorta(Model.InicioSemanaVista) al @Formato.Fecha(Model.FinSemanaVista)</h2>
+                        <small class="text-muted">
+                            Semana @Model.SemanaVista de @plan.Semanas
+                            @(Model.SemanaVista == Model.SemanaActual ? "· Esta semana" : Model.SemanaVista < Model.SemanaActual ? "· Anterior" : "· Próxima")
+                        </small>
+                    </div>
+                    <div style="display:flex;gap:6px;align-items:center">
+                        @if (Model.SemanaVista > 1)
+                        {
+                            <a class="icon-btn" asp-route-semana="@(Model.SemanaVista - 1)" asp-fragment="semana" title="Semana anterior" aria-label="Semana anterior">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+                            </a>
+                        }
+                        @if (Model.SemanaVista != Math.Clamp(Model.SemanaActual, 1, plan.Semanas))
+                        {
+                            <a class="btn btn-ghost btn-sm" asp-action="Index" asp-fragment="semana">Hoy</a>
+                        }
+                        @if (Model.SemanaVista < plan.Semanas)
+                        {
+                            <a class="icon-btn" asp-route-semana="@(Model.SemanaVista + 1)" asp-fragment="semana" title="Semana siguiente" aria-label="Semana siguiente">
+                                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg>
+                            </a>
+                        }
+                        <a class="btn btn-ghost btn-sm" asp-controller="Progreso" asp-action="Index">Ver mi avance</a>
+                    </div>
+                </div>
                 <div class="timeline">
                     @foreach (var it in Model.Semana)
                     {
@@ -80,7 +104,7 @@ else
                                 case "hecho": <span class="badge badge-green">✓ Hecho</span> break;
                                 case "hoy": <span class="badge badge-orange">Hoy</span> break;
                                 case "perdido": <span class="badge badge-red">No registrado</span> break;
-                                case "fuera": <span class="badge">Fuera del plan</span> break;
+                                case "proxima": <span class="badge">🔒 Próxima</span> break;
                                 default: <span class="badge">Pendiente</span> break;
                             }
                         </div>
@@ -100,7 +124,9 @@ else
                 <div class="week-bar" style="margin:16px 0 8px">
                     @for (int w = 1; w <= plan.Semanas; w++)
                     {
-                        <i class="@(w < Model.SemanaActual ? "done" : w == Model.SemanaActual ? "current" : "")" title="Semana @w"></i>
+                        <a asp-route-semana="@w" asp-fragment="semana" title="Ver semana @w" style="flex:1;display:flex">
+                            <i class="@(w < Model.SemanaActual ? "done" : w == Model.SemanaActual ? "current" : "")" style="@(w == Model.SemanaVista ? "outline:2px solid var(--text);outline-offset:2px" : "")"></i>
+                        </a>
                     }
                 </div>
                 <small class="text-muted">@Formato.Fecha(plan.FechaInicio) — @Formato.Fecha(plan.FechaFin)</small>
