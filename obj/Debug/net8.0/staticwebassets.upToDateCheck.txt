@@ -1,7 +1,20 @@
+wwwroot\css\admin-sitio.css
+wwwroot\css\landing.css
 wwwroot\css\panel.css
+wwwroot\css\reporte.css
+wwwroot\css\site.css
 wwwroot\favicon.ico
+wwwroot\img\galeria\fachada.jpg
+wwwroot\img\galeria\mancuernas.jpg
+wwwroot\img\galeria\maquinas.jpg
+wwwroot\img\galeria\peso-libre.jpg
 wwwroot\img\logo-blanco.png
 wwwroot\img\logo-negro.png
+wwwroot\img\mural\pared.jpg
+wwwroot\img\preview.webp
+wwwroot\img\rino-cabeza.png
+wwwroot\js\entrenamiento.js
+wwwroot\js\landing.js
 wwwroot\js\site.js
 wwwroot\js\theme.js
 wwwroot\lib\bootstrap\dist\css\bootstrap-grid.css
@@ -61,4 +74,3 @@ wwwroot\lib\jquery\dist\jquery.js
 wwwroot\lib\jquery\dist\jquery.min.js
 wwwroot\lib\jquery\dist\jquery.min.map
 wwwroot\lib\jquery\LICENSE.txt
-wwwroot\css\site.css

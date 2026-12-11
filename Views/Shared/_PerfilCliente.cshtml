@@ -1,0 +1,408 @@
+﻿@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model PerfilClienteVM
+@{
+    // Perfil completo del cliente. Lo ven el entrenador (puede editar) y el administrador (consulta).
+    var c = Model.Cliente;
+    bool coach = Model.Rol == "Coach";
+    var importantes = Model.Notas.Where(n => n.Importante).ToList();
+    var hoy = DateTime.Today;
+    string ColorEstado(EstadoPlan e) => e switch { EstadoPlan.EnProgreso => "orange", EstadoPlan.Programada => "cyan", EstadoPlan.Completada => "green", _ => "red" };
+    string Signo(decimal? v, string suf = "") => v == null ? "—" : (v > 0 ? "+" : "") + Formato.Num(v, suf);
+}
+
+<div class="page-head">
+    <div class="profile-head">
+        <span class="avatar avatar-lg badge-@Membresias.Color(c.Membresia)">@c.Iniciales</span>
+        <div>
+            <h1>@c.NombreCompleto</h1>
+            <div class="chips" style="margin-top:6px">
+                <span class="badge badge-@Membresias.Color(c.Membresia)">@Formato.Nombre(c.Membresia)</span>
+                <span class="badge badge-@Formato.ColorEstado(c.Estado)">@Formato.Nombre(c.Estado)</span>
+                @if (c.FechaNacimiento.HasValue)
+                {
+                    <span class="badge">@Formato.Edad(c.FechaNacimiento) años</span>
+                }
+                @if (!coach && Model.Entrenador != null)
+                {
+                    <span class="badge">Entrenador/a: @Model.Entrenador.Nombre</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-action="Exportar" asp-route-id="@c.Id" asp-route-desde="@Model.Desde" asp-route-hasta="@Model.Hasta">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> Excel
+        </a>
+        <a class="btn btn-ghost" asp-action="Reporte" asp-route-id="@c.Id" asp-route-desde="@Model.Desde" asp-route-hasta="@Model.Hasta" target="_blank">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /></svg> PDF
+        </a>
+        <a class="btn btn-ghost" asp-action="Editar" asp-route-id="@c.Id">Editar datos</a>
+        @if (coach)
+        {
+            <a class="btn" asp-controller="Planes" asp-action="Crear" asp-route-clienteId="@c.Id">+ Asignar rutina</a>
+        }
+    </div>
+</div>
+
+@* ---- Información importante siempre a la vista ---- *@
+@if (!string.IsNullOrEmpty(c.Observaciones) || importantes.Any())
+{
+    <div class="important-box">
+        <b>⚠ Importante</b>
+        <ul>
+            @if (!string.IsNullOrEmpty(c.Observaciones))
+            {
+                <li>@c.Observaciones</li>
+            }
+            @foreach (var n in importantes)
+            {
+                <li>@n.Texto</li>
+            }
+        </ul>
+    </div>
+}
+
+@* ---- Pestañas ---- *@
+<nav class="ptabs" role="tablist" aria-label="Secciones del perfil" data-ptabs>
+    <a role="tab" href="#resumen" data-tab="resumen">Resumen</a>
+    <a role="tab" href="#rutinas" data-tab="rutinas">Rutinas <small>@Model.Planes.Count</small></a>
+    <a role="tab" href="#avance" data-tab="avance">Avance</a>
+    <a role="tab" href="#entrenamientos" data-tab="entrenamientos">Entrenamientos <small>@Model.TotalEntrenamientos</small></a>
+    <a role="tab" href="#notas" data-tab="notas">Notas <small>@Model.Notas.Count</small></a>
+</nav>
+
+@* Filtro por meses: aplica al avance, los entrenamientos y las descargas *@
+<form method="get" class="month-filter" data-filtro>
+    <span><svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg> Periodo</span>
+    <label>Desde <input type="month" name="desde" value="@Model.Desde" class="form-control" /></label>
+    <label>Hasta <input type="month" name="hasta" value="@Model.Hasta" class="form-control" /></label>
+    <button class="btn btn-sm" type="submit">Aplicar</button>
+    @if (Model.Filtrado)
+    {
+        <a class="btn btn-ghost btn-sm" asp-route-id="@c.Id">Todo</a>
+    }
+    <b class="month-range">@Model.RangoTexto</b>
+</form>
+
+@* ================= RESUMEN ================= *@
+<section class="ptab-panel" id="resumen" data-panel="resumen">
+    <div class="grid-main">
+        <div class="stack">
+            @if (Model.PlanActual is { } pa)
+            {
+                int sem = pa.SemanaActual(hoy);
+                <section class="card card-pad now-plan">
+                    <div class="now-head">
+                        <div>
+                            <span class="badge badge-orange">En progreso · semana @sem de @pa.Semanas</span>
+                            <h2>@pa.Nombre</h2>
+                            <small class="text-muted">@Formato.Fecha(pa.FechaInicio) – @Formato.Fecha(pa.FechaFin) · @pa.Sesiones.Count sesiones por semana</small>
+                        </div>
+                        @if (coach)
+                        {
+                            <a class="btn" asp-controller="Planes" asp-action="Editar" asp-route-id="@pa.Id">Ver y editar</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-ghost" asp-action="Rutina" asp-route-id="@pa.Id">Ver rutina</a>
+                        }
+                    </div>
+                    <div class="week-bar" style="margin:16px 0 6px">
+                        @for (int w = 1; w <= pa.Semanas; w++)
+                        {
+                            <i class="@(w < sem ? "done" : w == sem ? "current" : "")"></i>
+                        }
+                    </div>
+                    <div class="stats" style="grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 0">
+                        <div class="card stat" style="padding:14px"><div><strong>@Model.Cumplimiento%</strong><span>Cumplimiento</span></div></div>
+                        <div class="card stat" style="padding:14px"><div><strong>🔥 @Model.Racha</strong><span>Racha</span></div></div>
+                        <div class="card stat" style="padding:14px"><div><strong>@Model.TotalEntrenamientos</strong><span>Entrenamientos en total</span></div></div>
+                    </div>
+                </section>
+            }
+            else
+            {
+                <section class="card empty">
+                    No tiene una rutina en curso.
+                    @if (coach)
+                    {
+                        <a class="btn" style="margin-top:12px" asp-controller="Planes" asp-action="Crear" asp-route-clienteId="@c.Id">+ Asignar rutina</a>
+                    }
+                </section>
+            }
+
+            @if (Model.Proximo is { } px)
+            {
+                <section class="card card-pad next-plan">
+                    <div>
+                        <span class="badge badge-cyan">Programada</span>
+                        <b>@px.Nombre</b>
+                        <small class="text-muted">Empieza el @Formato.Fecha(px.FechaInicio) · @px.Semanas semanas</small>
+                    </div>
+                    @if (coach)
+                    {
+                        <a class="btn btn-ghost btn-sm" asp-controller="Planes" asp-action="Editar" asp-route-id="@px.Id">Editar</a>
+                    }
+                </section>
+            }
+            else if (coach && Model.PlanActual != null)
+            {
+                <section class="card card-pad next-plan">
+                    <div>
+                        <span class="badge">Sin rutina programada</span>
+                        <small class="text-muted">Cuando termine «@Model.PlanActual.Nombre» (@Formato.Fecha(Model.PlanActual.FechaFin)) se queda sin rutina.</small>
+                    </div>
+                    <a class="btn btn-sm" asp-controller="Planes" asp-action="Crear" asp-route-clienteId="@c.Id">Programar la siguiente</a>
+                </section>
+            }
+
+            <section class="card card-pad">
+                <h2 class="section-title">Últimos entrenamientos</h2>
+                @if (!Model.Entrenamientos.Any())
+                {
+                    <p class="text-muted">Sin entrenamientos en este periodo.</p>
+                }
+                @foreach (var e in Model.Entrenamientos.Take(4))
+                {
+                    <div class="list-item">
+                        <span><b>Sesión @e.NumeroSesion · @e.Sesion</b><small class="text-muted" style="display:block">@Formato.Fecha(e.Registro.Fecha) · @e.Plan@(e.Registro.Sensacion != null ? " · " + e.Registro.Sensacion : "")</small></span>
+                        <span class="badge @(e.Registro.EjerciciosHechos.Count >= e.TotalEjercicios ? "badge-green" : "badge-yellow")">@e.Registro.EjerciciosHechos.Count/@e.TotalEjercicios</span>
+                    </div>
+                }
+            </section>
+        </div>
+
+        <div class="stack">
+            <section class="card card-pad">
+                <h2 class="section-title">Cambios · @Model.RangoTexto</h2>
+                <div class="deltas">
+                    <div><small>Peso</small><b class="@(Model.CambioPeso < 0 ? "good" : "")">@Signo(Model.CambioPeso, " kg")</b></div>
+                    <div><small>% grasa</small><b class="@(Model.CambioGrasa < 0 ? "good" : "")">@Signo(Model.CambioGrasa, "%")</b></div>
+                    <div><small>% músculo</small><b class="@(Model.CambioMusculo > 0 ? "good" : "")">@Signo(Model.CambioMusculo, "%")</b></div>
+                </div>
+                <small class="text-muted">Primera vs. última medición del periodo (@Model.Mediciones.Count mediciones).</small>
+            </section>
+            <section class="card card-pad">
+                <h2 class="section-title">Datos</h2>
+                <dl class="dl">
+                    <dt>Teléfono</dt><dd>@c.Telefono</dd>
+                    <dt>Correo</dt><dd>@c.Correo</dd>
+                    <dt>Objetivo</dt><dd>@(c.Objetivo ?? "—")</dd>
+                    <dt>Cliente desde</dt><dd>@Formato.Fecha(c.FechaIngreso)</dd>
+                    @if (Model.Entrenador != null)
+                    {
+                        <dt>Entrenador/a</dt><dd>@Model.Entrenador.NombreCompleto</dd>
+                    }
+                </dl>
+                <a class="btn btn-ghost btn-block" style="margin-top:16px" href="https://wa.me/@Formato.WhatsApp(c.Telefono)" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+            </section>
+        </div>
+    </div>
+</section>
+
+@* ================= RUTINAS ================= *@
+<section class="ptab-panel" id="rutinas" data-panel="rutinas">
+    <div class="section-bar">
+        <h2 class="section-title" style="margin:0">Historial de rutinas</h2>
+        @if (coach)
+        {
+            <a class="btn btn-sm" asp-controller="Planes" asp-action="Crear" asp-route-clienteId="@c.Id">+ Asignar o programar</a>
+        }
+    </div>
+    @if (!Model.Planes.Any())
+    {
+        <div class="card empty">Todavía no ha tenido rutinas.</div>
+    }
+    <div class="plan-timeline">
+        @foreach (var it in Model.Planes)
+        {
+            var p = it.Plan;
+            <article class="card plan-row estado-@it.Estado.ToString().ToLower()">
+                <span class="plan-dot"></span>
+                <div class="plan-row-main">
+                    <div class="plan-row-top">
+                        <span class="badge badge-@ColorEstado(it.Estado)">@Formato.Nombre(it.Estado)@(it.Estado == EstadoPlan.EnProgreso ? $" · semana {it.SemanaActual}" : "")</span>
+                        @if (it.CopiadaDe != null)
+                        {
+                            <small class="text-muted">desde «@it.CopiadaDe»</small>
+                        }
+                    </div>
+                    <h3>@p.Nombre</h3>
+                    <small class="text-muted">@Formato.Fecha(p.FechaInicio) – @Formato.Fecha(p.FechaFin) · @p.Semanas semanas · @p.Sesiones.Count sesiones por semana@(p.Objetivo != null ? " · " + p.Objetivo : "")</small>
+                    @if (it.Estado != EstadoPlan.Programada)
+                    {
+                        <div class="plan-progress">
+                            <div class="progress"><span style="width:@(it.Cumplimiento)%"></span></div>
+                            <small>@it.Cumplimiento% cumplimiento · @it.SesionesHechas sesiones hechas</small>
+                        </div>
+                    }
+                </div>
+                <div class="plan-row-actions">
+                    @if (coach)
+                    {
+                        <a class="btn btn-sm @(it.Estado is EstadoPlan.EnProgreso or EstadoPlan.Programada ? "" : "btn-ghost")" asp-controller="Planes" asp-action="Editar" asp-route-id="@p.Id">@(it.Estado is EstadoPlan.Completada or EstadoPlan.Reemplazada ? "Ver" : "Editar")</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-ghost btn-sm" asp-action="Rutina" asp-route-id="@p.Id">Ver</a>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+</section>
+
+@* ================= AVANCE ================= *@
+<section class="ptab-panel" id="avance" data-panel="avance">
+    <div class="grid-main">
+        <div class="stack">
+            <section class="card card-pad chart-card">
+                <h2 class="section-title">Avance físico · @Model.RangoTexto</h2>
+                <partial name="_GraficoAvance" model="Model.Mediciones" />
+            </section>
+            <section class="card">
+                <h2 class="section-title card-pad" style="margin:0;padding-bottom:4px">Mediciones</h2>
+                <partial name="_Mediciones" model="Model.Mediciones" />
+            </section>
+        </div>
+        @if (coach)
+        {
+            <div class="stack">
+                <section class="card card-pad" id="medicion">
+                    <h2 class="section-title">Registrar medición</h2>
+                    <form asp-action="AgregarMedicion" asp-route-id="@c.Id" method="post">
+                        <div asp-validation-summary="All" class="text-danger"></div>
+                        <div class="form-grid">
+                            <div class="form-group full">
+                                <label asp-for="NuevaMedicion.Fecha" class="form-label">Fecha</label>
+                                <input asp-for="NuevaMedicion.Fecha" type="date" class="form-control" value="@Model.NuevaMedicion.Fecha.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="form-group">
+                                <label asp-for="NuevaMedicion.PesoKg" class="form-label"></label>
+                                <input asp-for="NuevaMedicion.PesoKg" class="form-control" type="number" step="0.1" placeholder="70.5"
+                                       value="@(Model.NuevaMedicion.PesoKg == 0 ? "" : Model.NuevaMedicion.PesoKg.ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+                            </div>
+                            <div class="form-group">
+                                <label asp-for="NuevaMedicion.GrasaPct" class="form-label"></label>
+                                <input asp-for="NuevaMedicion.GrasaPct" class="form-control" type="number" step="0.1" />
+                            </div>
+                            <div class="form-group">
+                                <label asp-for="NuevaMedicion.MusculoPct" class="form-label"></label>
+                                <input asp-for="NuevaMedicion.MusculoPct" class="form-control" type="number" step="0.1" />
+                            </div>
+                            <div class="form-group">
+                                <label asp-for="NuevaMedicion.CinturaCm" class="form-label"></label>
+                                <input asp-for="NuevaMedicion.CinturaCm" class="form-control" type="number" step="0.1" />
+                            </div>
+                            <div class="form-group full">
+                                <label asp-for="NuevaMedicion.Notas" class="form-label"></label>
+                                <input asp-for="NuevaMedicion.Notas" class="form-control" placeholder="Opcional" />
+                            </div>
+                        </div>
+                        <div class="form-actions"><button class="btn btn-block" type="submit">Guardar medición</button></div>
+                    </form>
+                </section>
+            </div>
+        }
+    </div>
+</section>
+
+@* ================= ENTRENAMIENTOS ================= *@
+<section class="ptab-panel" id="entrenamientos" data-panel="entrenamientos">
+    <section class="card">
+        <h2 class="section-title card-pad" style="margin:0;padding-bottom:4px">Entrenamientos · @Model.RangoTexto (@Model.Entrenamientos.Count)</h2>
+        @if (!Model.Entrenamientos.Any())
+        {
+            <div class="empty">Sin entrenamientos en este periodo.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Fecha</th><th>Sesión</th><th>Rutina</th><th class="num">Ejercicios</th><th class="num">Duración</th><th>Cómo se sintió</th><th>Nota del cliente</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in Model.Entrenamientos)
+                        {
+                            var r = e.Registro;
+                            <tr>
+                                <td style="white-space:nowrap">@Formato.Fecha(r.Fecha)</td>
+                                <td>Sesión @e.NumeroSesion · @e.Sesion</td>
+                                <td class="text-muted">@e.Plan</td>
+                                <td class="num">@r.EjerciciosHechos.Count/@e.TotalEjercicios</td>
+                                <td class="num">@(r.DuracionSeg > 0 ? $"{r.DuracionSeg / 60} min" : "—")</td>
+                                <td>@if (r.Sensacion != null) { <span class="badge @(r.Sensacion == "Con molestia" ? "badge-red" : r.Sensacion == "Con energía" ? "badge-green" : "")">@r.Sensacion</span> }</td>
+                                <td class="text-muted">@r.Nota</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</section>
+
+@* ================= NOTAS ================= *@
+<section class="ptab-panel" id="notas" data-panel="notas">
+    <div class="grid-main">
+        <div class="stack">
+            @if (!Model.Notas.Any())
+            {
+                <div class="card empty">Todavía no hay notas sobre este cliente.</div>
+            }
+            @foreach (var n in Model.Notas)
+            {
+                <article class="card nota @(n.Importante ? "importante" : "")">
+                    <div class="nota-top">
+                        <small class="text-muted">@Formato.Fecha(n.Fecha) · @(n.EntrenadorId.HasValue && Model.Entrenadores.TryGetValue(n.EntrenadorId.Value, out var autor) ? autor.Nombre : "Administración")</small>
+                        @if (n.Importante)
+                        {
+                            <span class="badge badge-red">Importante</span>
+                        }
+                    </div>
+                    <p>@n.Texto</p>
+                    @if (coach)
+                    {
+                        <div class="nota-actions">
+                            <form asp-action="MarcarNota" asp-route-id="@c.Id" method="post"><input type="hidden" name="notaId" value="@n.Id" /><button class="btn btn-ghost btn-sm" type="submit">@(n.Importante ? "Quitar de importantes" : "Marcar importante")</button></form>
+                            <form asp-action="EliminarNota" asp-route-id="@c.Id" method="post" onsubmit="return confirm('¿Eliminar esta nota?');"><input type="hidden" name="notaId" value="@n.Id" /><button class="btn btn-ghost btn-sm danger-text" type="submit">Eliminar</button></form>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+        <div class="stack">
+            <section class="card card-pad">
+                <h2 class="section-title">Nueva nota</h2>
+                <form asp-action="AgregarNota" asp-route-id="@c.Id" method="post" class="stack" style="gap:12px">
+                    <label class="visually-hidden" for="texto-nota">Nota</label>
+                    <textarea id="texto-nota" name="texto" class="form-control" rows="4" maxlength="500" required placeholder="Lesiones, acuerdos, preferencias, cosas a vigilar…"></textarea>
+                    <label class="switch-row"><input type="checkbox" name="importante" value="true" /><span><b>Importante</b><small>Se muestra arriba del perfil.</small></span></label>
+                    <button class="btn" type="submit">Guardar nota</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</section>
+
+<script>
+    // Pestañas del perfil: muestran una sección a la vez y recuerdan cuál según la dirección (#rutinas, #avance...)
+    (function () {
+        var tabs = Array.from(document.querySelectorAll('[data-tab]')), panels = Array.from(document.querySelectorAll('[data-panel]'));
+        var filtro = document.querySelector('[data-filtro]');
+        function mostrar(id) {
+            if (!panels.some(function (p) { return p.dataset.panel === id; })) id = 'resumen';
+            panels.forEach(function (p) { p.hidden = p.dataset.panel !== id; });
+            tabs.forEach(function (t) { var on = t.dataset.tab === id; t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+            if (filtro) filtro.action = location.pathname + '#' + id;
+        }
+        tabs.forEach(function (t) { t.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', '#' + t.dataset.tab); mostrar(t.dataset.tab); }); });
+        // Si hay un error en el formulario de medición, abrir esa pestaña
+        var inicial = location.hash.replace('#', '') || (document.querySelector('#avance .validation-summary-errors') ? 'avance' : 'resumen');
+        if (inicial === 'medicion') inicial = 'avance';
+        mostrar(inicial);
+        window.addEventListener('hashchange', function () { var h = location.hash.replace('#', ''); mostrar(h === 'medicion' ? 'avance' : h); });
+    })();
+</script>

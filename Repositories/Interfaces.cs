@@ -17,7 +17,11 @@ namespace RhynoPerformance.Repositories
 
     public interface IPlanRepository : IRepository<PlanEntrenamiento>
     {
+        // La rutina en curso del cliente; si no tiene, la próxima programada
         PlanEntrenamiento? ObtenerActivoPorCliente(int clienteId);
+
+        // Todas las rutinas del cliente (historial), de la más reciente a la más antigua
+        IEnumerable<PlanEntrenamiento> ObtenerPorCliente(int clienteId);
         IEnumerable<PlanEntrenamiento> ObtenerPorEntrenador(int entrenadorId);
         bool EjercicioEnUso(int ejercicioId);
 
@@ -31,6 +35,9 @@ namespace RhynoPerformance.Repositories
     {
         IEnumerable<EntrenamientoCompletado> ObtenerPorCliente(int clienteId);
         EntrenamientoCompletado? ObtenerDelDia(int clienteId, int sesionId, DateTime fecha);
+
+        // Registro de una sesión en una semana del plan (cada sesión se hace una vez por semana)
+        EntrenamientoCompletado? ObtenerDeSemana(int clienteId, int planId, int sesionId, int semana);
     }
 
     public interface IMedicionRepository : IRepository<Medicion>

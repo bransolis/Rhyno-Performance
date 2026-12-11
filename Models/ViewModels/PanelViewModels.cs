@@ -138,11 +138,14 @@ namespace RhynoPerformance.Models.ViewModels
 
     // ================= CLIENTE =================
 
+    // Una sesión del plan dentro de una semana. El cliente no tiene días fijos:
+    // cada semana hace Sesión 1, Sesión 2, ... el día que pueda.
     public class SesionSemanaItem
     {
         public Sesion Sesion { get; set; } = null!;
-        public DateTime Fecha { get; set; }
-        public string Estado { get; set; } = "pendiente";   // hecho | hoy | pendiente | perdido | proxima
+        public int Numero { get; set; }                         // 1, 2, 3...
+        public EntrenamientoCompletado? Registro { get; set; }  // null = todavía no la hace
+        public string Estado { get; set; } = "pendiente";       // hecha | siguiente | pendiente | no-hecha | proxima
     }
 
     public class MiPlanVM
@@ -152,27 +155,31 @@ namespace RhynoPerformance.Models.ViewModels
         public PlanEntrenamiento? Plan { get; set; }
         public int SemanaActual { get; set; }
 
-        // Semana que el cliente está viendo (puede moverse hacia atrás o adelante)
+        // Semana que el cliente está viendo (puede ir a semanas anteriores)
         public int SemanaVista { get; set; }
         public DateTime InicioSemanaVista { get; set; }
         public DateTime FinSemanaVista => InicioSemanaVista.AddDays(6);
+        public bool EsSemanaActual => SemanaVista == SemanaActual;
 
-        public List<SesionSemanaItem> Semana { get; set; } = new();
-        public Sesion? Hoy { get; set; }
-        public bool HoyHecho { get; set; }
-        public SesionSemanaItem? Proxima { get; set; }
+        public List<SesionSemanaItem> Sesiones { get; set; } = new();
+        public SesionSemanaItem? Siguiente { get; set; }
+        public int HechasSemana => Sesiones.Count(s => s.Registro != null);
         public int Cumplimiento { get; set; }
         public int Racha { get; set; }
-        public int EjerciciosHoy => Hoy?.Ejercicios.Count ?? 0;
     }
 
     public class SesionEntrenamientoVM
     {
         public PlanEntrenamiento Plan { get; set; } = null!;
         public Sesion Sesion { get; set; } = null!;
+        public int Numero { get; set; }
+        public int Semana { get; set; }            // semana que se está viendo
+        public int SemanaActual { get; set; }
         public Dictionary<int, Ejercicio> Ejercicios { get; set; } = new();
         public EntrenamientoCompletado? Registro { get; set; }
-        public bool EsHoy { get; set; }
+
+        // Solo se entrena (y se registra) en la semana actual del plan
+        public bool PuedeEntrenar => Semana == SemanaActual && Semana >= 1 && Semana <= Plan.Semanas;
     }
 
     public class DiaCalendario
@@ -189,5 +196,24 @@ namespace RhynoPerformance.Models.ViewModels
         public int Racha { get; set; }
         public int TotalEntrenamientos { get; set; }
         public List<DiaCalendario> Calendario { get; set; } = new();
+
+        // Filtro por meses
+        public string? Desde { get; set; }
+        public string? Hasta { get; set; }
+        public bool Filtrado => Desde != null || Hasta != null;
+        public string RangoTexto { get; set; } = "Todo el historial";
+        public int EntrenamientosPeriodo { get; set; }
+        public decimal? CambioPeso { get; set; }
+        public decimal? CambioGrasa { get; set; }
+        public decimal? CambioMusculo { get; set; }
+    }
+
+    // "Mis rutinas" del cliente: la actual, las programadas y las anteriores
+    public class MisRutinasVM
+    {
+        public PlanHistorialItem? Actual { get; set; }
+        public List<PlanHistorialItem> Proximas { get; set; } = new();
+        public List<PlanHistorialItem> Anteriores { get; set; } = new();
+        public string? Entrenador { get; set; }
     }
 }

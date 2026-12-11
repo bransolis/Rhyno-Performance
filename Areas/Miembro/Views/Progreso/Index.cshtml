@@ -10,10 +10,8 @@
 @{
     ViewData["Title"] = "Mi avance";
     var meds = Model.Mediciones;
-    var primera = meds.FirstOrDefault();
     var ultima = meds.LastOrDefault();
-    decimal? cambioPeso = primera != null && ultima != null && meds.Count > 1 ? ultima.PesoKg - primera.PesoKg : null;
-    decimal? cambioGrasa = primera?.GrasaPct != null && ultima?.GrasaPct != null && meds.Count > 1 ? ultima.GrasaPct - primera.GrasaPct : null;
+    decimal? cambioPeso = Model.CambioPeso, cambioGrasa = Model.CambioGrasa, cambioMusculo = Model.CambioMusculo;
     string Signo(decimal? v) => v > 0 ? "+" : "";
 }
 
@@ -22,7 +20,24 @@
         <h1>Mi avance</h1>
         <p>Sus mediciones las registra su entrenador/a en cada evaluación.</p>
     </div>
+    <div class="page-actions">
+        <a class="btn" asp-action="Reporte" asp-route-desde="@Model.Desde" asp-route-hasta="@Model.Hasta" target="_blank">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> Descargar PDF
+        </a>
+    </div>
 </div>
+
+<form method="get" class="month-filter">
+    <span><svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg> Ver mi avance</span>
+    <label>Desde <input type="month" name="desde" value="@Model.Desde" class="form-control" /></label>
+    <label>Hasta <input type="month" name="hasta" value="@Model.Hasta" class="form-control" /></label>
+    <button class="btn btn-sm" type="submit">Aplicar</button>
+    @if (Model.Filtrado)
+    {
+        <a class="btn btn-ghost btn-sm" asp-action="Index">Todo</a>
+    }
+    <b class="month-range">@Model.RangoTexto</b>
+</form>
 
 <div class="stats">
     <div class="card stat">
@@ -40,19 +55,22 @@
         </div>
     </div>
     <div class="card stat">
-        <span class="stat-icon badge-green"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg></span>
-        <div><strong>@Model.Cumplimiento%</strong><span>Cumplimiento del plan</span></div>
+        <span class="stat-icon badge-green"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12" /></svg></span>
+        <div>
+            <strong>@Formato.Num(ultima?.MusculoPct, "%")</strong>
+            <span>% de músculo @(cambioMusculo.HasValue ? $"({Signo(cambioMusculo)}{Formato.Num(cambioMusculo)} pts)" : "")</span>
+        </div>
     </div>
     <div class="card stat">
         <span class="stat-icon badge-yellow"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5" /></svg></span>
-        <div><strong>@Model.Racha</strong><span>Racha · @Model.TotalEntrenamientos entrenos en total</span></div>
+        <div><strong>@Model.EntrenamientosPeriodo</strong><span>Entrenamientos · @Model.RangoTexto</span></div>
     </div>
 </div>
 
 <div class="grid-main">
     <div class="stack">
         <section class="card card-pad chart-card">
-            <h2 class="section-title">Peso y % de grasa</h2>
+            <h2 class="section-title">Peso, grasa y músculo · @Model.RangoTexto</h2>
             <partial name="_GraficoAvance" model="Model.Mediciones" />
         </section>
         <section class="card">
@@ -63,6 +81,7 @@
 
     <section class="card card-pad">
         <h2 class="section-title">Últimas 5 semanas</h2>
+        <p class="text-muted" style="font-size:13px;margin:-6px 0 12px">Cumplimiento de su rutina: <b>@Model.Cumplimiento%</b> · racha 🔥 @Model.Racha</p>
         <div class="calendar">
             @foreach (var d in new[] { "L", "K", "M", "J", "V", "S", "D" })
             {
@@ -75,7 +94,6 @@
         </div>
         <div class="chart-legend" style="flex-wrap:wrap;margin-top:14px">
             <span><i style="background:var(--green)"></i>Entrenó</span>
-            <span><i style="background:var(--red-soft)"></i>No registrado</span>
             <span><i style="border:1px dashed var(--muted)"></i>Programado</span>
         </div>
     </section>

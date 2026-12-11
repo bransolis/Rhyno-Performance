@@ -3,6 +3,41 @@
 @model Entrenador
 
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+@* ---- Foto y visibilidad en la página de inicio ---- *@
+<div class="foto-picker">
+    <label class="foto-drop tone-@Model.Color" for="foto">
+        @if (!string.IsNullOrEmpty(Model.FotoUrl))
+        {
+            <img src="@Model.FotoUrl" alt="Foto actual de @Model.NombreCompleto" data-foto-preview />
+        }
+        else
+        {
+            <img alt="" data-foto-preview hidden />
+            <span class="foto-empty" data-foto-empty>
+                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg>
+                Subir foto
+            </span>
+        }
+    </label>
+    <div class="foto-text">
+        <b>Foto del entrenador</b>
+        <small class="form-hint">JPG, PNG o WEBP de hasta 5 MB. Se ve mejor horizontal o cuadrada.</small>
+        <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" class="form-control" data-foto-input />
+        <span class="text-danger">@Html.ValidationMessage("foto")</span>
+        @if (!string.IsNullOrEmpty(Model.FotoUrl))
+        {
+            <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px">
+                <input type="checkbox" name="quitarFoto" value="true" /> Quitar la foto actual
+            </label>
+        }
+        <label class="switch-row">
+            <input asp-for="MostrarEnInicio" type="checkbox" />
+            <span><b>Mostrar en la página de inicio</b><small>Aparece en la sección Entrenadores con su foto y especialidades.</small></span>
+        </label>
+    </div>
+</div>
+
 <div class="form-grid">
     <div class="form-group">
         <label asp-for="Nombre" class="form-label"></label>
@@ -29,6 +64,11 @@
         <input asp-for="Titulo" class="form-control" placeholder="Ej.: Personal Trainer certificado" />
     </div>
     <div class="form-group full">
+        <label asp-for="Bio" class="form-label"></label>
+        <textarea asp-for="Bio" class="form-control" rows="2" placeholder="Una o dos líneas sobre su experiencia. Se muestra en la página de inicio."></textarea>
+        <span asp-validation-for="Bio" class="text-danger"></span>
+    </div>
+    <div class="form-group full">
         <label asp-for="Especialidades" class="form-label"></label>
         <input asp-for="Especialidades" class="form-control" placeholder="Separadas por coma: Fuerza, Movilidad, Adulto mayor" />
     </div>
@@ -47,3 +87,19 @@
         </label>
     </div>
 </div>
+
+<script>
+    // Vista previa de la foto elegida
+    (function () {
+        var input = document.querySelector('[data-foto-input]'), img = document.querySelector('[data-foto-preview]'),
+            vacio = document.querySelector('[data-foto-empty]');
+        if (!input || !img) return;
+        input.addEventListener('change', function () {
+            var f = input.files && input.files[0];
+            if (!f) return;
+            img.src = URL.createObjectURL(f);
+            img.hidden = false;
+            if (vacio) vacio.hidden = true;
+        });
+    })();
+</script>

@@ -1,0 +1,160 @@
+﻿@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model EditorRutinaVM
+@{
+    // Editor de sesiones: lo usan la biblioteca (Rutinas) y las rutinas de clientes (Planes).
+    // Los formularios van al controlador de la página actual.
+    var ctrl = Model.Controlador;
+    var grupos = Model.Catalogo.GroupBy(e => e.GrupoMuscular).ToList();
+    var dias = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+}
+
+<section id="sesiones" class="ed-sesiones">
+    @if (!Model.Sesiones.Any())
+    {
+        <div class="card empty">Todavía no hay sesiones. Agregue la primera abajo: por ejemplo «Pierna y glúteo».</div>
+    }
+
+    @for (int i = 0; i < Model.Sesiones.Count; i++)
+    {
+        var s = Model.Sesiones[i];
+        bool conRegistro = Model.SesionesConRegistro.Contains(s.Id);
+        <article class="card ed-sesion" id="sesion-@s.Id">
+            <header class="ed-head">
+                <span class="ed-num">@(i + 1)</span>
+                <div class="ed-title">
+                    <small>Sesión @(i + 1)@(s.Dia.HasValue ? $" · día sugerido: {Formato.Dia(s.Dia.Value).ToLower()}" : "")</small>
+                    <h3>@s.Nombre</h3>
+                </div>
+                @if (!Model.SoloLectura)
+                {
+                    <div class="ed-tools">
+                        <form asp-controller="@ctrl" asp-action="MoverSesion" asp-route-id="@Model.Id" method="post">
+                            <input type="hidden" name="sesionId" value="@s.Id" /><input type="hidden" name="direccion" value="-1" />
+                            <button class="icon-btn" type="submit" title="Subir" aria-label="Subir sesión" disabled="@(i == 0)"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg></button>
+                        </form>
+                        <form asp-controller="@ctrl" asp-action="MoverSesion" asp-route-id="@Model.Id" method="post">
+                            <input type="hidden" name="sesionId" value="@s.Id" /><input type="hidden" name="direccion" value="1" />
+                            <button class="icon-btn" type="submit" title="Bajar" aria-label="Bajar sesión" disabled="@(i == Model.Sesiones.Count - 1)"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></button>
+                        </form>
+                        <form asp-controller="@ctrl" asp-action="EliminarSesion" asp-route-id="@Model.Id" method="post"
+                              onsubmit="return confirm('¿Eliminar la sesión «@s.Nombre»?@(conRegistro ? " El cliente ya la registró; su historial se conserva." : "")');">
+                            <input type="hidden" name="sesionId" value="@s.Id" />
+                            <button class="icon-btn danger" type="submit" title="Eliminar sesión" aria-label="Eliminar sesión"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg></button>
+                        </form>
+                    </div>
+                }
+            </header>
+
+            @if (!Model.SoloLectura)
+            {
+                <details class="ed-rename">
+                    <summary>Cambiar nombre o día sugerido</summary>
+                    <form asp-controller="@ctrl" asp-action="RenombrarSesion" asp-route-id="@Model.Id" method="post" class="ed-inline">
+                        <input type="hidden" name="sesionId" value="@s.Id" />
+                        <label class="visually-hidden" for="nom-@s.Id">Nombre de la sesión</label>
+                        <input id="nom-@s.Id" name="nombre" value="@s.Nombre" class="form-control" maxlength="60" required />
+                        <label class="visually-hidden" for="dia-@s.Id">Día sugerido</label>
+                        <select id="dia-@s.Id" name="dia" class="form-control">
+                            <option value="">Sin día fijo</option>
+                            @foreach (var d in dias)
+                            {
+                                <option value="@d" selected="@(s.Dia == d)">@Formato.Dia(d)</option>
+                            }
+                        </select>
+                        <button class="btn btn-sm" type="submit">Guardar</button>
+                    </form>
+                </details>
+            }
+
+            <div class="ed-items">
+                @if (!s.Ejercicios.Any())
+                {
+                    <p class="text-muted" style="padding:6px 2px">Sin ejercicios todavía.</p>
+                }
+                @foreach (var it in s.Ejercicios)
+                {
+                    var e = Model.Ejercicios.GetValueOrDefault(it.EjercicioId);
+                    <div class="ed-item">
+                        <div class="ed-item-main">
+                            <b>@(e?.Nombre ?? "Ejercicio eliminado")</b>
+                            <small>@it.Series × @it.Repeticiones@(it.PesoKg.HasValue ? $" · {Formato.Kg(it.PesoKg)}" : "") · descanso @it.DescansoSeg s@(e != null ? $" · {e.GrupoMuscular}" : "")</small>
+                            @if (!string.IsNullOrEmpty(it.Notas))
+                            {
+                                <small class="ed-nota">@it.Notas</small>
+                            }
+                        </div>
+                        @if (!Model.SoloLectura)
+                        {
+                            <details class="ed-edit">
+                                <summary class="btn btn-ghost btn-sm">Editar</summary>
+                                <form asp-controller="@ctrl" asp-action="EditarEjercicio" asp-route-id="@Model.Id" method="post" class="ed-grid">
+                                    <input type="hidden" name="sesionId" value="@s.Id" /><input type="hidden" name="itemId" value="@it.Id" />
+                                    <label>Series<input name="series" type="number" min="1" max="10" value="@it.Series" class="form-control" required /></label>
+                                    <label>Repeticiones<input name="repeticiones" value="@it.Repeticiones" class="form-control" maxlength="20" /></label>
+                                    <label>Peso (kg)<input name="pesoKg" type="number" step="0.5" min="0" max="500" value="@it.PesoKg?.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control" /></label>
+                                    <label>Descanso (s)<input name="descansoSeg" type="number" min="0" max="600" step="5" value="@it.DescansoSeg" class="form-control" /></label>
+                                    <label class="full">Indicación<input name="notas" value="@it.Notas" class="form-control" maxlength="120" placeholder="Opcional: tempo, técnica, variante..." /></label>
+                                    <button class="btn btn-sm" type="submit">Guardar</button>
+                                </form>
+                            </details>
+                            <form asp-controller="@ctrl" asp-action="QuitarEjercicio" asp-route-id="@Model.Id" method="post">
+                                <input type="hidden" name="sesionId" value="@s.Id" /><input type="hidden" name="itemId" value="@it.Id" />
+                                <button class="icon-btn danger" type="submit" title="Quitar" aria-label="Quitar @e?.Nombre"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+
+            @if (!Model.SoloLectura)
+            {
+                <details class="ed-add" open="@(!s.Ejercicios.Any())">
+                    <summary>+ Agregar ejercicio</summary>
+                    <form asp-controller="@ctrl" asp-action="AgregarEjercicio" asp-route-id="@Model.Id" method="post" class="ed-grid">
+                        <input type="hidden" name="sesionId" value="@s.Id" />
+                        <label class="full">Ejercicio
+                            <select name="ejercicioId" class="form-control" required>
+                                <option value="">Seleccione…</option>
+                                @foreach (var g in grupos)
+                                {
+                                    <optgroup label="@g.Key">
+                                        @foreach (var ej in g)
+                                        {
+                                            <option value="@ej.Id">@ej.Nombre · @ej.Equipo</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                        </label>
+                        <label>Series<input name="series" type="number" min="1" max="10" value="3" class="form-control" required /></label>
+                        <label>Repeticiones<input name="repeticiones" value="10-12" class="form-control" maxlength="20" placeholder="10-12 o 45 s" /></label>
+                        <label>Peso (kg)<input name="pesoKg" type="number" step="0.5" min="0" max="500" class="form-control" placeholder="Opcional" /></label>
+                        <label>Descanso (s)<input name="descansoSeg" type="number" min="0" max="600" step="5" value="60" class="form-control" /></label>
+                        <button class="btn btn-sm" type="submit">Agregar</button>
+                    </form>
+                </details>
+            }
+        </article>
+    }
+
+    @if (!Model.SoloLectura)
+    {
+        <form asp-controller="@ctrl" asp-action="AgregarSesion" asp-route-id="@Model.Id" method="post" class="card card-pad ed-newsesion">
+            <b>Nueva sesión</b>
+            <label class="visually-hidden" for="nueva-sesion">Nombre de la sesión</label>
+            <input id="nueva-sesion" name="nombre" class="form-control" maxlength="60" placeholder="Ej.: Pierna y glúteo" required />
+            <label class="visually-hidden" for="nueva-dia">Día sugerido</label>
+            <select id="nueva-dia" name="dia" class="form-control">
+                <option value="">Sin día fijo</option>
+                @foreach (var d in dias)
+                {
+                    <option value="@d">@Formato.Dia(d)</option>
+                }
+            </select>
+            <button class="btn" type="submit">+ Agregar sesión</button>
+        </form>
+    }
+</section>

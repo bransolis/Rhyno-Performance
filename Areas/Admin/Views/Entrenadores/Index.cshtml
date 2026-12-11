@@ -9,7 +9,9 @@
 @model List<EntrenadorTarjetaVM>
 @{
     ViewData["Title"] = "Entrenadores";
+    var enInicio = Model.Where(t => t.Entrenador.MostrarEnInicio && t.Entrenador.Activo).ToList();
 }
+
 
 <div class="page-head">
     <div>
@@ -27,13 +29,51 @@
 }
 else
 {
+    @* Vista previa de cómo se ve la sección Entrenadores en la página de inicio *@
+    <section class="card card-pad home-preview">
+        <div class="home-preview-head">
+            <div>
+                <h2 class="section-title" style="margin:0">Así se ve en la página de inicio</h2>
+                <small class="text-muted">@enInicio.Count de @Model.Count entrenador(es) visibles</small>
+            </div>
+            <a class="btn btn-ghost btn-sm" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="entrenadores" target="_blank">Ver la página</a>
+        </div>
+        <div class="home-preview-strip">
+            @foreach (var t in enInicio)
+            {
+                <div class="mini-coach tone-@t.Entrenador.Color">
+                    @if (!string.IsNullOrEmpty(t.Entrenador.FotoUrl))
+                    {
+                        <img src="@t.Entrenador.FotoUrl" alt="" />
+                    }
+                    else
+                    {
+                        <span>@t.Entrenador.Iniciales</span>
+                    }
+                    <b>@t.Entrenador.Nombre</b>
+                </div>
+            }
+            @if (!enInicio.Any())
+            {
+                <p class="text-muted">Ningún entrenador está visible. Active "Mostrar en inicio" en alguna tarjeta.</p>
+            }
+        </div>
+    </section>
+
     <div class="trainer-cards">
         @foreach (var t in Model)
         {
             var e = t.Entrenador;
             <article class="card trainer-card">
                 <div class="person">
-                    <span class="avatar avatar-lg badge-@e.Color">@e.Iniciales</span>
+                    @if (!string.IsNullOrEmpty(e.FotoUrl))
+                    {
+                        <img class="avatar avatar-lg avatar-photo" src="@e.FotoUrl" alt="Foto de @e.NombreCompleto" />
+                    }
+                    else
+                    {
+                        <span class="avatar avatar-lg badge-@e.Color">@e.Iniciales</span>
+                    }
                     <div>
                         <b style="font-size:16px">@e.NombreCompleto</b>
                         <small>@(e.Titulo ?? "Entrenador")</small>
@@ -61,8 +101,14 @@ else
                     <div><b>@e.Telefono</b>teléfono</div>
                 </div>
 
+                <form asp-action="CambiarInicio" asp-route-id="@e.Id" method="post" class="home-toggle">
+                    <span><b>En la página de inicio</b><small>@(e.MostrarEnInicio ? (e.Activo ? "Visible" : "Visible cuando esté activo") : "Oculto")</small></span>
+                    <button type="submit" class="toggle @(e.MostrarEnInicio ? "on" : "")" role="switch" aria-checked="@(e.MostrarEnInicio ? "true" : "false")"
+                            aria-label="Mostrar a @e.NombreCompleto en la página de inicio"><span></span></button>
+                </form>
+
                 <div class="row-actions">
-                    <a class="btn btn-ghost btn-sm" asp-action="Editar" asp-route-id="@e.Id">Editar</a>
+                    <a class="btn btn-ghost btn-sm" asp-action="Editar" asp-route-id="@e.Id">@(string.IsNullOrEmpty(e.FotoUrl) ? "Editar y subir foto" : "Editar")</a>
                     <a class="btn btn-ghost btn-sm" href="https://wa.me/@Formato.WhatsApp(e.Telefono)" target="_blank" rel="noopener">WhatsApp</a>
                     <form asp-action="Eliminar" asp-route-id="@e.Id" method="post" onsubmit="return confirm('¿Eliminar a @e.NombreCompleto?');">
                         <button class="icon-btn danger" type="submit" title="Eliminar" aria-label="Eliminar @e.NombreCompleto">

@@ -17,12 +17,14 @@ namespace RhynoPerformance.Repositories.Memoria
             {
                 new Entrenador { Id = 1, Nombre = "Francini", Apellidos = "Cubillo", Correo = "coachfran@rhinofitness.cr", Telefono = "6039-5779",
                     Titulo = "Personal Trainer · Coach Fran", Color = "purple",
+                    Bio = "Programas personalizados online y presencial, con evaluación de composición corporal con caliper.",
                     Especialidades = "Glúteos, Hipertrofia, Pérdida de grasa, Adulto mayor, Levantamiento olímpico, Evaluación con caliper" },
                 new Entrenador { Id = 2, Nombre = "Franciny", Apellidos = "Trejos", Correo = "franciny.trejos@rhinofitness.cr", Telefono = "6286-0026",
                     Titulo = "Promotora de la salud física · Ciencias del Movimiento Humano, UNA", Color = "cyan",
+                    Bio = "Personal trainer enfocada en fuerza, halterofilia y programación en gym y casa.",
                     Especialidades = "Fuerza, Rehabilitación cardiaca fase III, Movilidad, Adulto mayor, Rehabilitación de lesiones" },
                 new Entrenador { Id = 3, Nombre = "Andrés", Apellidos = "Mora", Correo = "andres.mora@rhinofitness.cr", Telefono = "8811-2233",
-                    Titulo = "Coach de Cross y Hyrox", Color = "orange",
+                    Titulo = "Coach de Cross y Hyrox", Color = "orange", MostrarEnInicio = false,
                     Especialidades = "Cross, Hyrox, Acondicionamiento metabólico" }
             });
 
@@ -107,7 +109,7 @@ namespace RhynoPerformance.Repositories.Memoria
             int idSesion = 1, idItem = 1;
             SesionEjercicio It(int ejercicioId, int series, string reps, decimal? peso = null, int descanso = 60) =>
                 new() { Id = idItem++, EjercicioId = ejercicioId, Series = series, Repeticiones = reps, PesoKg = peso, DescansoSeg = descanso };
-            Sesion Se(string codigo, string nombre, DayOfWeek dia, params SesionEjercicio[] items) =>
+            Sesion Se(string codigo, string nombre, DayOfWeek? dia, params SesionEjercicio[] items) =>
                 new() { Id = idSesion++, Codigo = codigo, Nombre = nombre, Dia = dia, Ejercicios = items.ToList() };
 
             var planMaria = new PlanEntrenamiento
@@ -176,33 +178,171 @@ namespace RhynoPerformance.Repositories.Memoria
                 }
             };
 
-            db.Tabla<PlanEntrenamiento>().AddRange(new[] { planMaria, planValeria, planCarlos, planJose });
+            // Historial de María: una rutina anterior ya completada y la siguiente programada
+            var planMariaAntes = new PlanEntrenamiento
+            {
+                Id = 5,
+                ClienteId = 1,
+                EntrenadorId = 1,
+                Nombre = "Adaptación",
+                Objetivo = "Aprender la técnica de los básicos",
+                FechaInicio = planMaria.FechaInicio.AddDays(-42),
+                Semanas = 6,
+                Sesiones =
+                {
+                    Se("A", "Cuerpo completo 1", DayOfWeek.Monday, It(6, 3, "12", 25), It(1, 3, "12", 25), It(12, 3, "12", 25), It(17, 3, "30 s")),
+                    Se("B", "Cuerpo completo 2", DayOfWeek.Thursday, It(9, 3, "12", 30), It(3, 3, "12", 15), It(15, 3, "12", 10), It(18, 3, "15", 10))
+                }
+            };
+            var planMariaFase2 = new PlanEntrenamiento
+            {
+                Id = 6,
+                ClienteId = 1,
+                EntrenadorId = 1,
+                Nombre = "Plan Fuerza — Fase 2",
+                Objetivo = "Subir cargas y trabajar tren inferior",
+                FechaInicio = planMaria.FechaFin.AddDays(1),   // empieza apenas termine la Fase 1
+                Semanas = 8,
+                Sesiones =
+                {
+                    Se("A", "Pierna pesada", null, It(6, 5, "5", 50, 150), It(7, 4, "8", 40), It(9, 3, "10", 70)),
+                    Se("B", "Empuje", null, It(1, 5, "5", 40, 150), It(3, 3, "10", 30), It(4, 3, "12", 25)),
+                    Se("C", "Tirón y core", null, It(12, 4, "8", 45), It(13, 3, "8", 30), It(17, 3, "60 s"))
+                }
+            };
+
+            db.Tabla<PlanEntrenamiento>().AddRange(new[] { planMaria, planValeria, planCarlos, planJose, planMariaAntes, planMariaFase2 });
+
+            // ---------- Biblioteca de rutinas ----------
+            // EntrenadorId = null: precreadas del gimnasio (las ven todos los entrenadores)
+            db.Tabla<RutinaPlantilla>().AddRange(new[]
+            {
+                new RutinaPlantilla { Id = 1, Nombre = "Glúteo y pierna — base", Categoria = "Glúteo y pierna", Nivel = Dificultad.Principiante, Semanas = 8,
+                    Objetivo = "Fuerza y forma del tren inferior",
+                    Sesiones = { Se("A", "Glúteo", null, It(9, 4, "10-12", 40), It(8, 3, "12", 60), It(7, 3, "10", 20)),
+                                 Se("B", "Pierna completa", null, It(6, 4, "8-10", 30), It(8, 3, "12", 70), It(17, 3, "40 s")),
+                                 Se("C", "Glúteo y core", null, It(9, 3, "12", 40), It(18, 3, "15", 10), It(17, 3, "45 s")) } },
+                new RutinaPlantilla { Id = 2, Nombre = "Tren superior — hipertrofia", Categoria = "Tren superior", Nivel = Dificultad.Intermedio, Semanas = 8,
+                    Objetivo = "Volumen en pecho, espalda y brazos",
+                    Sesiones = { Se("A", "Pecho y tríceps", null, It(1, 4, "8-10", 35, 90), It(2, 3, "10-12", 12), It(4, 3, "12-15", 20)),
+                                 Se("B", "Espalda y bíceps", null, It(12, 4, "10-12", 35), It(13, 3, "10", 25), It(15, 3, "10-12", 15)),
+                                 Se("C", "Hombros", null, It(10, 4, "10", 8), It(11, 3, "12-15", 4), It(3, 3, "12", 20)) } },
+                new RutinaPlantilla { Id = 3, Nombre = "Cuerpo completo — principiantes", Categoria = "Principiantes", Nivel = Dificultad.Principiante, Semanas = 6,
+                    Objetivo = "Primeras semanas en el gimnasio",
+                    Sesiones = { Se("A", "Cuerpo completo 1", null, It(6, 3, "12", 20), It(1, 3, "12", 20), It(12, 3, "12", 20)),
+                                 Se("B", "Cuerpo completo 2", null, It(9, 3, "12", 30), It(3, 3, "12", 12), It(17, 3, "30 s")) } },
+                new RutinaPlantilla { Id = 4, Nombre = "Quema y acondiciona", Categoria = "Pérdida de grasa", Nivel = Dificultad.Intermedio, Semanas = 6,
+                    Objetivo = "Circuitos metabólicos",
+                    Sesiones = { Se("A", "Circuito 1", null, It(20, 1, "10 min"), It(21, 4, "15"), It(19, 4, "12", null, 45)),
+                                 Se("B", "Circuito 2", null, It(8, 3, "15", 60), It(12, 3, "15", 25), It(17, 3, "45 s")) } },
+                // Rutina propia de Francini, copiada de una precreada y ajustada
+                new RutinaPlantilla { Id = 5, EntrenadorId = 1, CopiadaDeId = 1, Nombre = "Glúteo y pierna — Coach Fran", Categoria = "Glúteo y pierna",
+                    Nivel = Dificultad.Intermedio, Semanas = 10, Objetivo = "Hipertrofia de glúteo",
+                    Sesiones = { Se("A", "Glúteo pesado", null, It(9, 4, "8-10", 70, 120), It(7, 3, "10", 30), It(8, 3, "12", 90)),
+                                 Se("B", "Pierna y core", null, It(6, 4, "8", 45, 120), It(18, 3, "15", 15), It(17, 3, "45 s")) } }
+            });
+
+            // ---------- Notas de los clientes ----------
+            db.Tabla<NotaCliente>().AddRange(new[]
+            {
+                new NotaCliente { Id = 1, ClienteId = 1, EntrenadorId = 1, Fecha = hoy.AddDays(-50), Importante = true,
+                    Texto = "Molestia leve en el hombro izquierdo: evitar press tras nuca y cuidar el rango en press militar." },
+                new NotaCliente { Id = 2, ClienteId = 1, EntrenadorId = 1, Fecha = hoy.AddDays(-20),
+                    Texto = "Prefiere entrenar en la mañana. Quiere prepararse para una carrera de 10K en marzo." },
+                new NotaCliente { Id = 3, ClienteId = 8, EntrenadorId = 1, Fecha = hoy.AddDays(-21), Importante = true,
+                    Texto = "Rodilla derecha: nada de saltos ni sentadilla profunda hasta nueva valoración." }
+            });
 
             // ---------- Entrenamientos completados (historial) ----------
+            // Por semana del plan: cada sesión se registra una vez por semana, el día que el cliente fue.
+            // En la semana actual solo quedan hechas las primeras sesiones.
             int idEnt = 1;
+            string[] notas =
+            {
+                "Subí peso en el primer ejercicio, me sentí fuerte.",
+                "Dormí poco, bajé un poco las cargas.",
+                "La última serie costó, pero la terminé.",
+                "Buena técnica, el coach me corrigió la postura."
+            };
             void Historial(PlanEntrenamiento plan, params int[] fallas)
             {
                 int n = 0;
-                for (var d = plan.FechaInicio; d < hoy; d = d.AddDays(1))
-                    foreach (var s in plan.SesionesDelDia(d.DayOfWeek))
+                int semanaActual = plan.SemanaActual(hoy);
+                for (int semana = 1; semana <= Math.Min(semanaActual, plan.Semanas); semana++)
+                {
+                    var inicio = plan.InicioSemana(semana);
+                    for (int i = 0; i < plan.Sesiones.Count; i++)
                     {
+                        var s = plan.Sesiones[i];
+                        var fecha = s.Dia.HasValue
+                            ? inicio.AddDays(((int)s.Dia.Value - (int)inicio.DayOfWeek + 7) % 7)
+                            : inicio.AddDays(i * 2);
+                        if (fecha >= hoy) continue;          // lo que falta de esta semana queda pendiente
                         n++;
-                        if (fallas.Contains(n)) continue;   // sesiones que "no fue"
+                        if (fallas.Contains(n)) continue;    // sesiones que "no fue"
                         db.Tabla<EntrenamientoCompletado>().Add(new EntrenamientoCompletado
                         {
                             Id = idEnt++,
                             ClienteId = plan.ClienteId,
                             PlanId = plan.Id,
                             SesionId = s.Id,
-                            Fecha = d,
-                            EjerciciosHechos = s.Ejercicios.Select(x => x.Id).ToList()
+                            Semana = semana,
+                            Fecha = fecha,
+                            EjerciciosHechos = s.Ejercicios.Select(x => x.Id).ToList(),
+                            Sensacion = EntrenamientoCompletado.Sensaciones[n % 3],
+                            Nota = n % 3 == 0 ? notas[n % notas.Length] : null,
+                            DuracionSeg = 2400 + (n % 5) * 300,
+                            TotalRepeticiones = 120 + (n % 7) * 9
                         });
                     }
+                }
             }
             Historial(planMaria, 3, 7, 14, 22, 27);   // algunas sesiones "no registradas" para que se vea el historial
             Historial(planValeria);
             Historial(planCarlos, 2);
             Historial(planJose, 1, 4, 5);
+            Historial(planMariaAntes, 2, 9);
+
+            // ---------- Galería de la página pública ----------
+            db.Tabla<GaleriaSeccion>().AddRange(new[]
+            {
+                new GaleriaSeccion { Id = 1, Nombre = "Sala de pesas", Color = "orange", Orden = 1 },
+                new GaleriaSeccion { Id = 2, Nombre = "Clases", Color = "purple", Orden = 2 },
+                new GaleriaSeccion { Id = 3, Nombre = "Zona funcional", Color = "cyan", Orden = 3 },
+                new GaleriaSeccion { Id = 4, Nombre = "Cardio", Color = "yellow", Orden = 4 },
+                new GaleriaSeccion { Id = 5, Nombre = "Fachada y mural", Color = "cyan", Orden = 0 }
+            });
+            db.Tabla<GaleriaFoto>().AddRange(new[]
+            {
+                new GaleriaFoto { Id = 1, SeccionId = 1, Url = "/img/galeria/maquinas.jpg", Titulo = "Sala de máquinas" },
+                new GaleriaFoto { Id = 2, SeccionId = 1, Url = "/img/galeria/peso-libre.jpg", Titulo = "Peso libre" },
+                new GaleriaFoto { Id = 3, SeccionId = 1, Url = "/img/galeria/mancuernas.jpg", Titulo = "Zona de mancuernas" },
+                new GaleriaFoto { Id = 4, SeccionId = 5, Url = "/img/galeria/fachada.jpg", Titulo = "Fachada y mural" }
+            });
+
+            // ---------- Horario de clases (fijo, lo edita el administrador) ----------
+            int idClase = 1;
+            void Clase(string disciplina, int hora, int minuto, params DayOfWeek[] dias)
+            {
+                var (color, premium) = ClaseHorario.Estilo(disciplina);
+                foreach (var d in dias)
+                    db.Tabla<ClaseHorario>().Add(new ClaseHorario
+                    {
+                        Id = idClase++, Disciplina = disciplina, Dia = d, Hora = new TimeSpan(hora, minuto, 0),
+                        DuracionMin = 60, Color = color, SoloPremium = premium
+                    });
+            }
+            var (lun, mar, mie, jue, vie, sab) = (DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday);
+            Clase("Funcionales", 7, 0, lun, mie, vie);
+            Clase("Funcionales", 17, 0, lun, mie, vie);
+            Clase("Cross", 19, 0, lun, mie);
+            Clase("Cross", 18, 30, mar, jue, vie);
+            Clase("Cross", 10, 0, sab);
+            Clase("Hyrox", 19, 30, mar, jue);
+            Clase("Hyrox", 9, 0, sab);
+            Clase("Cardio Dance", 18, 0, lun);
+            Clase("Cardio Dance", 8, 0, sab);
+            Clase("Cardio Step", 18, 0, mie);
 
             // ---------- Mediciones ----------
             int idMed = 1;
@@ -229,6 +369,12 @@ namespace RhynoPerformance.Repositories.Memoria
             Med(3, 5, 61.6m, 23.4m, 69.5m);
             Med(8, 21, 94.2m, 31.0m, 104.0m, "Evaluación inicial");
             Med(8, 7, 93.0m, 30.4m, 102.5m);
+            Med(1, 112, 73.6m, 30.8m, 83.5m, "Evaluación de ingreso");
+            Med(1, 91, 73.0m, 30.1m, 82.8m);
+
+            // % de músculo: sube a medida que baja la grasa
+            foreach (var m in db.Tabla<Medicion>().Where(m => m.GrasaPct.HasValue))
+                m.MusculoPct = Math.Round(66m - m.GrasaPct!.Value * 0.75m, 1);
         }
     }
 }

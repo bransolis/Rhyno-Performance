@@ -1,0 +1,71 @@
+﻿@model ReportesVM
+@{
+    Layout = null;
+    int maxMes = Math.Max(1, Model.PorMes.Select(p => p.Entrenamientos).DefaultIfEmpty(0).Max());
+    string Signo(decimal? v, string suf = "") => v == null ? "—" : (v > 0 ? "+" : "") + Formato.Num(v, suf);
+    var entrenador = Model.EntrenadoresLista.FirstOrDefault(e => e.Id == Model.EntrenadorId);
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reporte de clientes - @Model.RangoTexto</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/reporte.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="r-toolbar no-print">
+        <a asp-action="Index" asp-route-desde="@Model.Desde" asp-route-hasta="@Model.Hasta" asp-route-entrenadorId="@Model.EntrenadorId">← Reportes</a>
+        <form method="get" class="r-filter">
+            <label>Desde <input type="month" name="desde" value="@Model.Desde" /></label>
+            <label>Hasta <input type="month" name="hasta" value="@Model.Hasta" /></label>
+            <input type="hidden" name="entrenadorId" value="@Model.EntrenadorId" />
+            <button type="submit">Aplicar</button>
+        </form>
+        <button class="r-pdf" type="button" onclick="window.print()">Descargar PDF</button>
+    </div>
+    <main class="r-page">
+        <header class="r-head">
+            <div class="r-brand"><span class="r-logo">R</span><div><b>Rhino Fitness Center</b><small>San Isidro de Heredia</small></div></div>
+            <div class="r-meta"><small>Generado el @Formato.Fecha(DateTime.Today)</small><small>Periodo: <b>@Model.RangoTexto</b></small></div>
+        </header>
+        <h1>Reporte de clientes</h1>
+        <p class="r-sub">@(entrenador != null ? "Clientes de " + entrenador.NombreCompleto : "Todos los clientes")</p>
+
+        <section class="r-kpis" style="grid-template-columns:repeat(4,1fr)">
+            <div><small>Clientes</small><b>@Model.Filas.Count</b></div>
+            <div><small>Entrenamientos</small><b>@Model.TotalEntrenamientos</b></div>
+            <div><small>Cumplimiento promedio</small><b>@Model.CumplimientoPromedio%</b></div>
+            <div><small>Clientes nuevos</small><b>@Model.NuevosClientes</b></div>
+        </section>
+
+        @if (Model.PorMes.Any())
+        {
+            <section class="r-block">
+                <h2>Entrenamientos por mes</h2>
+                <div class="r-chart-bars">
+                    @foreach (var (mes, n) in Model.PorMes)
+                    {
+                        <div><b>@n</b><span style="height:@(n * 100 / maxMes)%"></span>@mes</div>
+                    }
+                </div>
+            </section>
+        }
+
+        <section class="r-block">
+            <h2>Detalle por cliente</h2>
+            <table>
+                <thead><tr><th>Cliente</th><th>Entrenador/a</th><th>Rutina actual</th><th class="n">Entrenam.</th><th class="n">Cumplim.</th><th class="n">Peso</th><th class="n">Cambio</th><th class="n">% grasa</th><th class="n">% músc.</th></tr></thead>
+                <tbody>
+                    @foreach (var f in Model.Filas)
+                    {
+                        <tr><td><b>@f.Cliente.NombreCompleto</b><br /><small>@Formato.Nombre(f.Cliente.Membresia)</small></td><td>@f.Entrenador</td><td>@(f.RutinaActual ?? "—")</td><td class="n">@f.Entrenamientos</td><td class="n">@(f.RutinaActual != null ? f.Cumplimiento + "%" : "—")</td><td class="n">@(f.Ultima == null ? "—" : Formato.Kg(f.Ultima.PesoKg))</td><td class="n">@Signo(f.CambioPeso, " kg")</td><td class="n">@Formato.Num(f.Ultima?.GrasaPct, "%")</td><td class="n">@Formato.Num(f.Ultima?.MusculoPct, "%")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+        <footer class="r-foot">Rhino Fitness Center · Reporte generado desde Rhino Performance</footer>
+    </main>
+</body>
+</html>

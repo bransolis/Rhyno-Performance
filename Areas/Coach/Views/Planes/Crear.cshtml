@@ -1,0 +1,100 @@
+﻿@model AsignarRutinaVM
+@{
+    ViewData["Title"] = "Asignar rutina";
+    var hoy = DateTime.Today;
+}
+
+<a class="back-link" href="javascript:history.back()">← Volver</a>
+<div class="page-head">
+    <div>
+        <h1>Asignar rutina</h1>
+        <p>@(Model.Plantilla != null ? $"Se cargará «{Model.Plantilla.Nombre}» con sus {Model.Plantilla.Sesiones.Count} sesiones; después puede ajustarla." : "Elija una rutina de la biblioteca o empiece en blanco.")</p>
+    </div>
+</div>
+
+<form asp-action="Crear" method="post" class="card form-card asignar" data-asignar>
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="form-grid">
+        <div class="form-group">
+            <label asp-for="ClienteId" class="form-label">Cliente</label>
+            <select asp-for="ClienteId" class="form-control" data-cliente>
+                <option value="0">Seleccione…</option>
+                @foreach (var c in Model.Clientes)
+                {
+                    var ult = Model.UltimaPorCliente.GetValueOrDefault(c.Id);
+                    <option value="@c.Id" data-fin="@(ult == null ? "" : Formato.Fecha(ult.FechaFin))" data-rutina="@ult?.Nombre">@c.NombreCompleto</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label asp-for="PlantillaId" class="form-label">Rutina de la biblioteca</label>
+            <select asp-for="PlantillaId" class="form-control" data-plantilla>
+                <option value="">En blanco (la armo desde cero)</option>
+                @foreach (var p in Model.Plantillas)
+                {
+                    <option value="@p.Id" data-nombre="@p.Nombre" data-semanas="@p.Semanas" data-objetivo="@p.Objetivo">@(p.EsDelGimnasio ? "Gimnasio · " : "Mía · ")@p.Nombre (@p.Sesiones.Count ses.)</option>
+                }
+            </select>
+        </div>
+        <div class="form-group full">
+            <label asp-for="Nombre" class="form-label">Nombre de la rutina</label>
+            <input asp-for="Nombre" class="form-control" maxlength="80" placeholder="Ej.: Plan Fuerza — Fase 2" data-nombre />
+        </div>
+        <div class="form-group">
+            <label asp-for="Semanas" class="form-label">Duración (semanas)</label>
+            <input asp-for="Semanas" type="number" min="1" max="52" class="form-control" data-semanas />
+        </div>
+        <div class="form-group">
+            <label asp-for="Objetivo" class="form-label"></label>
+            <input asp-for="Objetivo" class="form-control" maxlength="200" placeholder="Opcional" data-objetivo />
+        </div>
+    </div>
+
+    <fieldset class="inicio-opts">
+        <legend class="form-label">¿Cuándo empieza?</legend>
+        <label class="inicio-opt">
+            <input type="radio" asp-for="Inicio" value="alTerminar" />
+            <span><b>Al terminar la rutina actual</b><small data-fin-texto>Empieza el día después de que termine la que tiene ahora.</small></span>
+        </label>
+        <label class="inicio-opt">
+            <input type="radio" asp-for="Inicio" value="hoy" />
+            <span><b>Hoy</b><small>Si tiene una rutina en curso, se reemplaza y queda en su historial.</small></span>
+        </label>
+        <label class="inicio-opt">
+            <input type="radio" asp-for="Inicio" value="fecha" />
+            <span><b>En una fecha</b><input asp-for="Fecha" type="date" class="form-control" value="@Model.Fecha.ToString("yyyy-MM-dd")" /></span>
+        </label>
+    </fieldset>
+
+    <div class="form-actions">
+        <a class="btn btn-ghost" asp-controller="Rutinas" asp-action="Index">Cancelar</a>
+        <button class="btn" type="submit">Asignar y revisar sesiones</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        // Al elegir una rutina de la biblioteca se llenan nombre, semanas y objetivo;
+        // al elegir el cliente se muestra cuándo termina su rutina actual.
+        (function () {
+            var f = document.querySelector('[data-asignar]');
+            var pl = f.querySelector('[data-plantilla]'), cli = f.querySelector('[data-cliente]'), fin = f.querySelector('[data-fin-texto]');
+            pl.addEventListener('change', function () {
+                var o = pl.selectedOptions[0];
+                if (!o || !o.value) return;
+                f.querySelector('[data-nombre]').value = o.dataset.nombre;
+                f.querySelector('[data-semanas]').value = o.dataset.semanas;
+                f.querySelector('[data-objetivo]').value = o.dataset.objetivo || '';
+            });
+            function finTexto() {
+                var o = cli.selectedOptions[0];
+                fin.textContent = o && o.dataset.fin
+                    ? 'Su rutina «' + o.dataset.rutina + '» termina el ' + o.dataset.fin + '. Esta empieza al día siguiente.'
+                    : 'No tiene una rutina vigente: empezaría hoy.';
+            }
+            cli.addEventListener('change', finTexto);
+            finTexto();
+        })();
+    </script>
+}

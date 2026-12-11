@@ -1,0 +1,62 @@
+﻿@* Ventana para reproducir el video de un ejercicio.
+   Cualquier botón con data-video-src (y data-video-tipo = youtube | archivo) la abre. *@
+<div class="video-modal" data-video-modal hidden>
+    <div class="video-box" role="dialog" aria-modal="true" aria-labelledby="video-titulo">
+        <div class="video-head">
+            <b id="video-titulo" data-video-titulo-out></b>
+            <button type="button" class="icon-btn" data-video-cerrar aria-label="Cerrar video">
+                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+        </div>
+        <div class="video-frame" data-video-frame></div>
+    </div>
+</div>
+<script>
+    (function () {
+        var modal = document.querySelector('[data-video-modal]');
+        if (!modal || modal.dataset.listo) return;
+        modal.dataset.listo = '1';
+        var frame = modal.querySelector('[data-video-frame]'), titulo = modal.querySelector('[data-video-titulo-out]'), origen = null;
+
+        function cerrar() {
+            modal.hidden = true;
+            frame.textContent = '';   // detiene el video
+            if (origen) origen.focus();
+        }
+
+        window.rhinoVideo = function (tipo, src, nombre, boton) {
+            if (!tipo || !src) return false;
+            origen = boton || null;
+            frame.textContent = '';
+            var el;
+            if (tipo === 'youtube') {
+                el = document.createElement('iframe');
+                el.src = src + '&autoplay=1';
+                el.title = 'Video: ' + (nombre || 'ejercicio');
+                el.allow = 'autoplay; encrypted-media; picture-in-picture';
+                el.allowFullscreen = true;
+            } else {
+                el = document.createElement('video');
+                el.src = src;
+                el.controls = true;
+                el.autoplay = true;
+                el.loop = true;
+                el.playsInline = true;
+            }
+            frame.appendChild(el);
+            titulo.textContent = nombre || 'Video del ejercicio';
+            modal.hidden = false;
+            modal.querySelector('[data-video-cerrar]').focus();
+            return true;
+        };
+
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-video-src]');
+            if (!b || b.hasAttribute('data-video-inline')) return;
+            if (window.rhinoVideo(b.dataset.videoTipo, b.dataset.videoSrc, b.dataset.videoTitulo, b)) e.preventDefault();
+        });
+        modal.querySelector('[data-video-cerrar]').addEventListener('click', cerrar);
+        modal.addEventListener('click', function (e) { if (e.target === modal) cerrar(); });
+        modal.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+    })();
+</script>

@@ -14,7 +14,7 @@
 <a class="back-link" asp-action="Index">← Entrenadores</a>
 <div class="page-head"><h1>Nuevo entrenador</h1></div>
 
-<form asp-action="Crear" method="post" class="card form-card">
+<form asp-action="Crear" method="post" enctype="multipart/form-data" class="card form-card">
     <partial name="_FormEntrenador" model="Model" />
     <div class="form-actions">
         <a class="btn btn-ghost" asp-action="Index">Cancelar</a>

@@ -1,0 +1,17 @@
+﻿@model ReportesVM
+<form method="get" class="month-filter">
+    <span><svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg> Periodo</span>
+    <label>Desde <input type="month" name="desde" value="@Model.Desde" class="form-control" /></label>
+    <label>Hasta <input type="month" name="hasta" value="@Model.Hasta" class="form-control" /></label>
+    <label>Entrenador/a
+        <select name="entrenadorId" class="form-control">
+            <option value="">Todos</option>
+            @foreach (var e in Model.EntrenadoresLista)
+            {
+                <option value="@e.Id" selected="@(Model.EntrenadorId == e.Id)">@e.NombreCompleto</option>
+            }
+        </select>
+    </label>
+    <button class="btn btn-sm" type="submit">Aplicar</button>
+    <b class="month-range">@Model.RangoTexto</b>
+</form>

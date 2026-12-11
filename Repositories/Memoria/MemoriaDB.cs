@@ -21,12 +21,19 @@ namespace RhynoPerformance.Repositories.Memoria
             _tablas[typeof(PlanEntrenamiento)] = new List<PlanEntrenamiento>();
             _tablas[typeof(EntrenamientoCompletado)] = new List<EntrenamientoCompletado>();
             _tablas[typeof(Medicion)] = new List<Medicion>();
+            _tablas[typeof(GaleriaSeccion)] = new List<GaleriaSeccion>();
+            _tablas[typeof(GaleriaFoto)] = new List<GaleriaFoto>();
+            _tablas[typeof(ClaseHorario)] = new List<ClaseHorario>();
+            _tablas[typeof(NotaCliente)] = new List<NotaCliente>();
+            _tablas[typeof(RutinaPlantilla)] = new List<RutinaPlantilla>();
 
             DatosSemilla.Cargar(this);
 
-            var planes = Tabla<PlanEntrenamiento>();
-            _ultimoIdSesion = planes.SelectMany(p => p.Sesiones).Select(s => s.Id).DefaultIfEmpty(0).Max();
-            _ultimoIdItem = planes.SelectMany(p => p.Sesiones).SelectMany(s => s.Ejercicios).Select(e => e.Id).DefaultIfEmpty(0).Max();
+            // Las sesiones de los planes y de la biblioteca comparten numeración
+            var sesiones = Tabla<PlanEntrenamiento>().SelectMany(p => p.Sesiones)
+                .Concat(Tabla<RutinaPlantilla>().SelectMany(r => r.Sesiones)).ToList();
+            _ultimoIdSesion = sesiones.Select(s => s.Id).DefaultIfEmpty(0).Max();
+            _ultimoIdItem = sesiones.SelectMany(s => s.Ejercicios).Select(e => e.Id).DefaultIfEmpty(0).Max();
         }
 
         public List<T> Tabla<T>() where T : EntidadBase => (List<T>)_tablas[typeof(T)];

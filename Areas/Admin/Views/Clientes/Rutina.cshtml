@@ -1,0 +1,18 @@
+﻿@model EditorRutinaVM
+@{
+    var p = Model.Plan!;
+    var c = Model.Cliente!;
+    var estado = p.Estado(DateTime.Today);
+    ViewData["Title"] = p.Nombre;
+}
+
+<a class="back-link" asp-action="Detalle" asp-route-id="@c.Id" asp-fragment="rutinas">← @c.NombreCompleto</a>
+<div class="page-head">
+    <div>
+        <span class="badge">@Formato.Nombre(estado)</span>
+        <h1 style="margin-top:8px">@p.Nombre</h1>
+        <p>@Formato.Fecha(p.FechaInicio) – @Formato.Fecha(p.FechaFin) · @p.Semanas semanas · @p.Sesiones.Count sesiones por semana@(p.Objetivo != null ? " · " + p.Objetivo : "")</p>
+    </div>
+</div>
+<p class="text-muted" style="margin-bottom:16px">Vista de consulta. La rutina la edita el entrenador asignado.</p>
+<partial name="_EditorRutina" model="Model" />

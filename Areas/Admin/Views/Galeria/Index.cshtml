@@ -1,0 +1,109 @@
+﻿@model GaleriaAdminVM
+@{
+    ViewData["Title"] = "Galería";
+    var actual = Model.Actual;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Galería</h1>
+        <p>Cada sección es una categoría de la galería de la página de inicio. Las fotos también aparecen en el carrusel principal.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="galeria" target="_blank">Ver en la página</a>
+    </div>
+</div>
+
+@* ---- Secciones ---- *@
+<section class="card card-pad">
+    <h2 class="section-title">Secciones</h2>
+    <div class="sec-chips">
+        @foreach (var (s, n) in Model.Secciones)
+        {
+            <a class="sec-chip tone-@s.Color @(actual?.Id == s.Id ? "on" : "")" asp-route-seccion="@s.Id" aria-current="@(actual?.Id == s.Id ? "true" : null)">
+                <i></i>@s.Nombre <small>@n</small>
+            </a>
+        }
+        <form asp-action="CrearSeccion" method="post" class="sec-new">
+            <label for="nueva-seccion" class="visually-hidden">Nombre de la nueva sección</label>
+            <input id="nueva-seccion" name="nombre" class="form-control" maxlength="40" placeholder="Nueva sección, ej.: Zona de boxeo" required />
+            <button class="btn" type="submit">+ Agregar</button>
+        </form>
+    </div>
+</section>
+
+@if (actual == null)
+{
+    <div class="card empty" style="margin-top:20px">Cree una sección para empezar a subir fotos.</div>
+}
+else
+{
+    <section class="card card-pad gal-admin" style="margin-top:20px">
+        <div class="gal-admin-head">
+            <form asp-action="RenombrarSeccion" asp-route-id="@actual.Id" method="post" class="rename">
+                <label for="renombrar" class="visually-hidden">Nombre de la sección</label>
+                <input id="renombrar" name="nombre" value="@actual.Nombre" maxlength="40" class="rename-input" />
+                <button class="btn btn-ghost btn-sm" type="submit">Guardar nombre</button>
+            </form>
+            <form asp-action="EliminarSeccion" asp-route-id="@actual.Id" method="post"
+                  onsubmit="return confirm('¿Eliminar la sección «@actual.Nombre» y sus @Model.Fotos.Count foto(s)?');">
+                <button class="btn btn-ghost btn-sm danger-text" type="submit">Eliminar sección</button>
+            </form>
+        </div>
+
+        <form asp-action="SubirFotos" method="post" enctype="multipart/form-data" class="dropzone" data-dropzone>
+            <input type="hidden" name="seccionId" value="@actual.Id" />
+            <input type="file" id="fotos" name="fotos" accept="image/jpeg,image/png,image/webp" multiple data-drop-input />
+            <label for="fotos" class="dropzone-body">
+                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg>
+                <b data-drop-text>Arrastre las fotos aquí o toque para elegirlas</b>
+                <small>Hasta 12 fotos a la vez · JPG, PNG o WEBP · máximo 5 MB cada una</small>
+            </label>
+            <button class="btn" type="submit" data-drop-submit hidden>Subir fotos</button>
+        </form>
+
+        @if (!Model.Fotos.Any())
+        {
+            <p class="text-muted" style="margin-top:18px">Esta sección todavía no tiene fotos. En la página de inicio se muestra como «Próximamente».</p>
+        }
+        <div class="photo-grid">
+            @{ int i = 0; }
+            @foreach (var f in Model.Fotos)
+            {
+                <figure class="photo" style="animation-delay:@((i++ * 0.04).ToString(System.Globalization.CultureInfo.InvariantCulture))s">
+                    <img src="@f.Url" alt="@f.Titulo" loading="lazy" />
+                    <form asp-action="EliminarFoto" asp-route-id="@f.Id" method="post" onsubmit="return confirm('¿Eliminar esta foto?');">
+                        <button type="submit" class="icon-btn danger photo-del" aria-label="Eliminar foto">
+                            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                        </button>
+                    </form>
+                </figure>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        // Arrastrar y soltar fotos sobre la zona de carga
+        (function () {
+            var zona = document.querySelector('[data-dropzone]');
+            if (!zona) return;
+            var input = zona.querySelector('[data-drop-input]'), texto = zona.querySelector('[data-drop-text]'),
+                boton = zona.querySelector('[data-drop-submit]');
+            function mostrar() {
+                var n = input.files.length;
+                texto.textContent = n ? n + ' foto(s) lista(s) para subir' : 'Arrastre las fotos aquí o toque para elegirlas';
+                boton.hidden = !n;
+            }
+            ['dragenter', 'dragover'].forEach(function (ev) {
+                zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.add('over'); });
+            });
+            ['dragleave', 'drop'].forEach(function (ev) {
+                zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.remove('over'); });
+            });
+            zona.addEventListener('drop', function (e) { input.files = e.dataTransfer.files; mostrar(); });
+            input.addEventListener('change', mostrar);
+        })();
+    </script>
+}

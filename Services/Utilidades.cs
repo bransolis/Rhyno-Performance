@@ -59,6 +59,13 @@ namespace RhynoPerformance.Services
         public static string Dia(DayOfWeek d) => Cr.TextInfo.ToTitleCase(Cr.DateTimeFormat.GetDayName(d));
         public static string DiaCorto(DayOfWeek d) => Dia(d)[..3];
 
+        // 7:00 a.m. / 6:30 p.m.
+        public static string Hora(TimeSpan h)
+        {
+            int hora12 = h.Hours % 12 == 0 ? 12 : h.Hours % 12;
+            return $"{hora12}:{h.Minutes:00} {(h.Hours < 12 ? "a.m." : "p.m.")}";
+        }
+
         public static string Kg(decimal? valor) => valor.HasValue ? $"{valor.Value.ToString("0.#", CultureInfo.InvariantCulture)} kg" : "—";
         public static string Num(decimal? valor, string sufijo = "") =>
             valor.HasValue ? valor.Value.ToString("0.#", CultureInfo.InvariantCulture) + sufijo : "—";
@@ -89,19 +96,20 @@ namespace RhynoPerformance.Services
     }
 
     // Indicadores de cumplimiento del plan (riesgo 5 del documento: fórmula documentada).
-    //   Programados  = sesiones del plan cuyo día ya pasó (desde el inicio hasta ayer)
-    //                  + las de hoy que ya se completaron.
+    // El cliente no tiene días fijos: cada semana debe hacer todas las sesiones del plan.
+    //   Programados  = sesiones de las semanas que ya terminaron
+    //                  + las de la semana actual que ya se completaron.
     //   Cumplimiento = completados / programados × 100 (máximo 100).
-    //   Racha        = sesiones programadas seguidas que se completaron, contando hacia atrás.
+    //   Racha        = sesiones seguidas completadas, contando hacia atrás semana por semana.
     public static class CalculadoraCumplimiento
     {
         public static int Programados(PlanEntrenamiento plan, IEnumerable<EntrenamientoCompletado> hechos, DateTime hoy)
         {
-            var fin = Min(hoy.AddDays(-1), plan.FechaFin);
-            int total = 0;
-            for (var d = plan.FechaInicio.Date; d <= fin; d = d.AddDays(1))
-                total += plan.SesionesDelDia(d.DayOfWeek).Count();
-            total += hechos.Count(h => h.PlanId == plan.Id && h.Fecha.Date == hoy.Date);
+            int semanaActual = plan.SemanaActual(hoy);
+            int semanasCerradas = Math.Clamp(semanaActual - 1, 0, plan.Semanas);
+            int total = semanasCerradas * plan.Sesiones.Count;
+            if (semanaActual >= 1 && semanaActual <= plan.Semanas)
+                total += hechos.Count(h => h.PlanId == plan.Id && h.Semana == semanaActual);
             return total;
         }
 
@@ -118,19 +126,18 @@ namespace RhynoPerformance.Services
 
         public static int Racha(PlanEntrenamiento plan, IEnumerable<EntrenamientoCompletado> hechos, DateTime hoy)
         {
-            var hechosSet = hechos.Where(h => h.PlanId == plan.Id).Select(h => (h.SesionId, h.Fecha.Date)).ToHashSet();
+            var hechosSet = hechos.Where(h => h.PlanId == plan.Id).Select(h => (h.SesionId, h.Semana)).ToHashSet();
+            int semanaActual = Math.Min(plan.SemanaActual(hoy), plan.Semanas);
             int racha = 0;
-            for (var d = Min(hoy, plan.FechaFin); d >= plan.FechaInicio.Date; d = d.AddDays(-1))
-                foreach (var s in plan.SesionesDelDia(d.DayOfWeek))
+            for (int semana = semanaActual; semana >= 1; semana--)
+                for (int i = plan.Sesiones.Count - 1; i >= 0; i--)
                 {
-                    bool hecho = hechosSet.Contains((s.Id, d));
-                    if (d == hoy.Date && !hecho) continue;   // hoy todavía tiene tiempo
+                    bool hecho = hechosSet.Contains((plan.Sesiones[i].Id, semana));
+                    if (semana == semanaActual && !hecho) continue;   // la semana actual todavía tiene tiempo
                     if (!hecho) return racha;
                     racha++;
                 }
             return racha;
         }
-
-        private static DateTime Min(DateTime a, DateTime b) => a < b ? a.Date : b.Date;
     }
 }

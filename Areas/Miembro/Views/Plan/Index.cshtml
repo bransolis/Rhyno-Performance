@@ -1,13 +1,6 @@
-﻿@using RhynoPerformance.Models.Entidades
-@using RhynoPerformance.Models.ViewModels
-@using RhynoPerformance.Services
-@using Microsoft.AspNetCore.Mvc.Rendering
-@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+﻿@model MiPlanVM
 @{
     Layout = "/Views/Shared/_PanelLayout.cshtml";
-}
-@model MiPlanVM
-@{
     ViewData["Title"] = "Mi plan";
     var plan = Model.Plan;
 }
@@ -15,7 +8,7 @@
 <div class="page-head">
     <div>
         <h1>¡Hola, @Model.Cliente.Nombre!</h1>
-        <p>@Formato.Dia(DateTime.Today.DayOfWeek), @Formato.Fecha(DateTime.Today)</p>
+        <p>Sin días fijos: hacé cada sesión de la semana el día que te quede mejor.</p>
     </div>
 </div>
 
@@ -28,86 +21,111 @@
 }
 else
 {
+    var total = Model.Sesiones.Count;
     <div class="grid-main">
         <div class="stack">
-            @* ---- Entrenamiento de hoy ---- *@
-            @if (Model.Hoy != null)
-            {
-                <section class="card today-card">
-                    <span class="tag">HOY · @Formato.Dia(DateTime.Today.DayOfWeek).ToUpper()</span>
-                    <h2>Sesión @Model.Hoy.Codigo · @Model.Hoy.Nombre</h2>
-                    <p class="text-muted">@Model.EjerciciosHoy ejercicios</p>
-                    @if (Model.HoyHecho)
+
+            @* ---- Semana que se está viendo ---- *@
+            <section class="card card-pad week-card" id="semana">
+                <div class="week-nav">
+                    @if (Model.SemanaVista > 1)
                     {
-                        <div class="alert alert-success" style="margin:0">✓ Ya registró el entrenamiento de hoy.</div>
-                        <a class="btn btn-ghost" style="justify-self:start" asp-controller="Entrenamiento" asp-action="Sesion" asp-route-id="@Model.Hoy.Id">Ver sesión</a>
+                        <a class="round-icon" asp-route-semana="@(Model.SemanaVista - 1)" asp-fragment="semana" aria-label="Semana anterior">
+                            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+                        </a>
                     }
                     else
                     {
-                        <a class="btn btn-lg" style="justify-self:start" asp-controller="Entrenamiento" asp-action="Sesion" asp-route-id="@Model.Hoy.Id">▶ Iniciar entrenamiento</a>
+                        <span class="round-icon off" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg></span>
                     }
-                </section>
-            }
-            else
-            {
-                <section class="card today-card" style="border-left-color:var(--rhino-cyan)">
-                    <span class="tag" style="color:var(--cyan-text)">HOY · DESCANSO</span>
-                    <h2>Hoy no tiene sesión programada</h2>
-                    @if (Model.Proxima != null)
-                    {
-                        <p class="text-muted">Próxima: <b>@Formato.Dia(Model.Proxima.Fecha.DayOfWeek)</b> · Sesión @Model.Proxima.Sesion.Codigo, @Model.Proxima.Sesion.Nombre</p>
-                    }
-                </section>
-            }
-
-            @* ---- Semana (con flechas para ver semanas anteriores y próximas) ---- *@
-            <section class="card card-pad" id="semana">
-                <div class="list-item" style="padding-top:0;border:0;gap:12px;flex-wrap:wrap">
-                    <div>
-                        <h2 class="section-title" style="margin:0">Semana del @Formato.FechaCorta(Model.InicioSemanaVista) al @Formato.Fecha(Model.FinSemanaVista)</h2>
-                        <small class="text-muted">
-                            Semana @Model.SemanaVista de @plan.Semanas
-                            @(Model.SemanaVista == Model.SemanaActual ? "· Esta semana" : Model.SemanaVista < Model.SemanaActual ? "· Anterior" : "· Próxima")
+                    <div class="week-title">
+                        <b>Semana @Model.SemanaVista</b>
+                        <small>
+                            @Formato.FechaCorta(Model.InicioSemanaVista) – @Formato.FechaCorta(Model.FinSemanaVista)
+                            · @(Model.EsSemanaActual ? "esta semana" : Model.SemanaVista < Model.SemanaActual ? "semana anterior" : "próxima")
                         </small>
                     </div>
-                    <div style="display:flex;gap:6px;align-items:center">
-                        @if (Model.SemanaVista > 1)
-                        {
-                            <a class="icon-btn" asp-route-semana="@(Model.SemanaVista - 1)" asp-fragment="semana" title="Semana anterior" aria-label="Semana anterior">
-                                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
-                            </a>
-                        }
-                        @if (Model.SemanaVista != Math.Clamp(Model.SemanaActual, 1, plan.Semanas))
-                        {
-                            <a class="btn btn-ghost btn-sm" asp-action="Index" asp-fragment="semana">Hoy</a>
-                        }
-                        @if (Model.SemanaVista < plan.Semanas)
-                        {
-                            <a class="icon-btn" asp-route-semana="@(Model.SemanaVista + 1)" asp-fragment="semana" title="Semana siguiente" aria-label="Semana siguiente">
-                                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg>
-                            </a>
-                        }
-                        <a class="btn btn-ghost btn-sm" asp-controller="Progreso" asp-action="Index">Ver mi avance</a>
-                    </div>
-                </div>
-                <div class="timeline">
-                    @foreach (var it in Model.Semana)
+                    @if (Model.SemanaVista < plan.Semanas)
                     {
-                        <div class="tl-item @(it.Estado == "hoy" ? "hoy" : "")">
-                            <div class="tl-day"><small>@Formato.DiaCorto(it.Fecha.DayOfWeek)</small><b>@it.Fecha.Day</b></div>
-                            <div class="tl-body">
-                                <b>Sesión @it.Sesion.Codigo · @it.Sesion.Nombre</b>
-                                <small>@it.Sesion.Ejercicios.Count ejercicios</small>
-                            </div>
+                        <a class="round-icon" asp-route-semana="@(Model.SemanaVista + 1)" asp-fragment="semana" aria-label="Semana siguiente">
+                            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="round-icon off" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg></span>
+                    }
+                </div>
+
+                <div class="seg" style="--n:@total" aria-label="@Model.HechasSemana de @total sesiones hechas">
+                    @foreach (var it in Model.Sesiones)
+                    {
+                        <i class="@(it.Registro != null ? "on" : "")"></i>
+                    }
+                </div>
+                <div class="week-meta">
+                    <span>@Model.HechasSemana de @total sesiones</span>
+                    @if (!Model.EsSemanaActual)
+                    {
+                        <a asp-action="Index" asp-fragment="semana">Volver a esta semana</a>
+                    }
+                </div>
+
+                @* ---- La que sigue ---- *@
+                @if (Model.Siguiente != null)
+                {
+                    var sg = Model.Siguiente;
+                    <div class="next-card">
+                        <div>
+                            <span class="next-tag">SIGUE · SESIÓN @sg.Numero</span>
+                            <h2>@sg.Sesion.Nombre</h2>
+                            <small>@sg.Sesion.Ejercicios.Count ejercicios</small>
+                        </div>
+                        <a class="btn btn-lg next-btn" asp-controller="Entrenamiento" asp-action="Activo" asp-route-id="@sg.Sesion.Id">▶ Empezar</a>
+                    </div>
+                }
+                else if (Model.EsSemanaActual && total > 0)
+                {
+                    <div class="next-card done">
+                        <div>
+                            <span class="next-tag">SEMANA COMPLETA</span>
+                            <h2>¡Hiciste todas las sesiones! 🎉</h2>
+                            <small>La próxima semana se repite el plan.</small>
+                        </div>
+                    </div>
+                }
+
+                @* ---- Sesiones de la semana ---- *@
+                <div class="ses-list">
+                    @foreach (var it in Model.Sesiones)
+                    {
+                        <a class="ses-item ses-@it.Estado" asp-controller="Entrenamiento" asp-action="Sesion" asp-route-id="@it.Sesion.Id" asp-route-semana="@Model.SemanaVista">
+                            <span class="ses-num">@if (it.Registro != null) { <svg class="svg-icon" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg> } else { @it.Numero }</span>
+                            <span class="ses-body">
+                                <small>Sesión @it.Numero</small>
+                                <b>@it.Sesion.Nombre</b>
+                                @if (it.Registro != null)
+                                {
+                                    <small>Hecha el @Formato.Dia(it.Registro.Fecha.DayOfWeek).ToLower() @Formato.FechaCorta(it.Registro.Fecha)@(it.Registro.Sensacion != null ? " · " + it.Registro.Sensacion : "")</small>
+                                    @if (!string.IsNullOrEmpty(it.Registro.Nota))
+                                    {
+                                        <span class="ses-note">“@it.Registro.Nota”</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <small>@it.Sesion.Ejercicios.Count ejercicios</small>
+                                }
+                            </span>
                             @switch (it.Estado)
                             {
-                                case "hecho": <span class="badge badge-green">✓ Hecho</span> break;
-                                case "hoy": <span class="badge badge-orange">Hoy</span> break;
-                                case "perdido": <span class="badge badge-red">No registrado</span> break;
-                                case "proxima": <span class="badge">🔒 Próxima</span> break;
+                                case "hecha": <span class="badge badge-green">Hecha</span> break;
+                                case "siguiente": <span class="badge badge-orange">Siguiente</span> break;
+                                case "no-hecha": <span class="badge badge-red">No se hizo</span> break;
+                                case "proxima": <span class="badge">Próxima</span> break;
                                 default: <span class="badge">Pendiente</span> break;
                             }
-                        </div>
+                        </a>
                     }
                 </div>
             </section>
@@ -121,20 +139,19 @@ else
                 {
                     <p class="text-muted" style="font-size:14px">@plan.Objetivo</p>
                 }
-                <div class="week-bar" style="margin:16px 0 8px">
+                <small class="text-muted" style="display:block;margin-top:14px">Toque una semana para ver qué le tocaba</small>
+                <div class="weeks-grid">
                     @for (int w = 1; w <= plan.Semanas; w++)
                     {
-                        <a asp-route-semana="@w" asp-fragment="semana" title="Ver semana @w" style="flex:1;display:flex">
-                            <i class="@(w < Model.SemanaActual ? "done" : w == Model.SemanaActual ? "current" : "")" style="@(w == Model.SemanaVista ? "outline:2px solid var(--text);outline-offset:2px" : "")"></i>
-                        </a>
+                        string cls = w < Model.SemanaActual ? "past" : w == Model.SemanaActual ? "now" : "";
+                        <a asp-route-semana="@w" asp-fragment="semana" class="wk @cls @(w == Model.SemanaVista ? "sel" : "")" aria-label="Semana @w">@w</a>
                     }
                 </div>
-                <small class="text-muted">@Formato.Fecha(plan.FechaInicio) — @Formato.Fecha(plan.FechaFin)</small>
-
                 <div class="stats" style="grid-template-columns:1fr 1fr;margin:20px 0 0;gap:12px">
                     <div class="card stat" style="padding:14px"><div><strong>@Model.Cumplimiento%</strong><span>Cumplimiento</span></div></div>
                     <div class="card stat" style="padding:14px"><div><strong>🔥 @Model.Racha</strong><span>Racha</span></div></div>
                 </div>
+                <a class="btn btn-ghost btn-block" style="margin-top:14px" asp-controller="Progreso" asp-action="Index">Ver mi avance</a>
             </section>
 
             @if (Model.Entrenador != null)
@@ -143,7 +160,14 @@ else
                 <section class="card card-pad">
                     <h2 class="section-title">Su entrenador/a</h2>
                     <div class="person">
-                        <span class="avatar badge-@e.Color">@e.Iniciales</span>
+                        @if (!string.IsNullOrEmpty(e.FotoUrl))
+                        {
+                            <img class="avatar avatar-photo" src="@e.FotoUrl" alt="" />
+                        }
+                        else
+                        {
+                            <span class="avatar badge-@e.Color">@e.Iniciales</span>
+                        }
                         <div><b>@e.NombreCompleto</b><small>@e.Titulo</small></div>
                     </div>
                     <a class="btn btn-ghost btn-block" style="margin-top:16px" href="https://wa.me/@Formato.WhatsApp(e.Telefono)" target="_blank" rel="noopener">Escribir por WhatsApp</a>

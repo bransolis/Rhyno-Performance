@@ -3,30 +3,32 @@
 @using RhynoPerformance.Services
 @model List<Medicion>
 @{
-    // Gráfico de líneas en SVG puro (sin librerías): peso y % de grasa,
+    // Gráfico de líneas en SVG puro (sin librerías): peso, % de grasa y % de músculo,
     // cada uno con su propia escala vertical.
     var datos = Model.OrderBy(m => m.Fecha).ToList();
     const double W = 640, H = 220, padX = 40, padTop = 24, padBottom = 34;
     var inv = CultureInfo.InvariantCulture;
 
-    string Linea(List<decimal> valores, out List<(double x, double y, decimal v)> pts)
+    // Cada serie usa su propia escala y las fechas reales en el eje horizontal
+    var t0 = datos.Count > 0 ? datos.First().Fecha : DateTime.Today;
+    double dias = datos.Count > 1 ? Math.Max(1, (datos.Last().Fecha - t0).TotalDays) : 1;
+    string Serie(List<(DateTime f, decimal v)> valores, out List<(double x, double y, decimal v)> pts)
     {
         pts = new();
         if (valores.Count == 0) return "";
-        double min = (double)valores.Min(), max = (double)valores.Max();
+        double min = (double)valores.Min(p => p.v), max = (double)valores.Max(p => p.v);
         if (max - min < 1) { min -= 1; max += 1; }
-        for (int i = 0; i < valores.Count; i++)
+        foreach (var (f, v) in valores)
         {
-            double x = valores.Count == 1 ? W / 2 : padX + i * (W - 2 * padX) / (valores.Count - 1);
-            double y = padTop + (max - (double)valores[i]) / (max - min) * (H - padTop - padBottom);
-            pts.Add((x, y, valores[i]));
+            double x = datos.Count == 1 ? W / 2 : padX + (f - t0).TotalDays / dias * (W - 2 * padX);
+            double y = padTop + (max - (double)v) / (max - min) * (H - padTop - padBottom);
+            pts.Add((x, y, v));
         }
         return string.Join(" ", pts.Select(p => $"{p.x.ToString("0.#", inv)},{p.y.ToString("0.#", inv)}"));
     }
-
-    var peso = Linea(datos.Select(m => m.PesoKg).ToList(), out var ptsPeso);
-    var conGrasa = datos.Where(m => m.GrasaPct.HasValue).ToList();
-    var grasa = Linea(conGrasa.Select(m => m.GrasaPct!.Value).ToList(), out var ptsGrasa);
+    var peso = Serie(datos.Select(m => (m.Fecha, m.PesoKg)).ToList(), out var ptsPeso);
+    var grasa = Serie(datos.Where(m => m.GrasaPct.HasValue).Select(m => (m.Fecha, m.GrasaPct!.Value)).ToList(), out var ptsGrasa);
+    var musculo = Serie(datos.Where(m => m.MusculoPct.HasValue).Select(m => (m.Fecha, m.MusculoPct!.Value)).ToList(), out var ptsMusculo);
 }
 
 @if (datos.Count < 2)
@@ -35,7 +37,7 @@
 }
 else
 {
-    <svg viewBox="0 0 @W @H" role="img" aria-label="Gráfica de peso y porcentaje de grasa">
+    <svg viewBox="0 0 @W @H" role="img" aria-label="Gráfica de peso, porcentaje de grasa y de músculo">
         @for (int i = 0; i <= 3; i++)
         {
             var y = (padTop + i * (H - padTop - padBottom) / 3).ToString("0.#", inv);
@@ -43,6 +45,7 @@ else
         }
         <polyline points="@peso" fill="none" style="stroke:var(--rhino-cyan)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
         <polyline points="@grasa" fill="none" style="stroke:var(--rhino-orange)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points="@musculo" fill="none" style="stroke:var(--green)" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round" stroke-linejoin="round" />
         @foreach (var p in ptsPeso)
         {
             <circle cx="@p.x.ToString("0.#", inv)" cy="@p.y.ToString("0.#", inv)" r="4" style="fill:var(--rhino-cyan)" />
@@ -50,6 +53,10 @@ else
         @foreach (var p in ptsGrasa)
         {
             <circle cx="@p.x.ToString("0.#", inv)" cy="@p.y.ToString("0.#", inv)" r="4" style="fill:var(--rhino-orange)" />
+        }
+        @foreach (var p in ptsMusculo)
+        {
+            <rect x="@((p.x - 4).ToString("0.#", inv))" y="@((p.y - 4).ToString("0.#", inv))" width="8" height="8" style="fill:var(--green)" />
         }
         <text x="@padX" y="@(H - 8)" font-size="11" style="fill:var(--muted)">@Formato.FechaCorta(datos.First().Fecha)</text>
         <text x="@(W - padX)" y="@(H - 8)" font-size="11" text-anchor="end" style="fill:var(--muted)">@Formato.FechaCorta(datos.Last().Fecha)</text>
@@ -59,6 +66,10 @@ else
         @if (ptsGrasa.Any())
         {
             <span><i style="background:var(--rhino-orange)"></i>% de grasa · <b>@Formato.Num(ptsGrasa.Last().v, "%")</b></span>
+        }
+        @if (ptsMusculo.Any())
+        {
+            <span><i style="background:var(--green)"></i>% de músculo (línea punteada) · <b>@Formato.Num(ptsMusculo.Last().v, "%")</b></span>
         }
     </div>
 }

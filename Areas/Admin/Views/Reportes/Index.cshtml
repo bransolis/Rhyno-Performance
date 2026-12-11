@@ -1,0 +1,77 @@
+﻿@model ReportesVM
+@{
+    ViewData["Title"] = "Reportes";
+    int maxMes = Math.Max(1, Model.PorMes.Select(p => p.Entrenamientos).DefaultIfEmpty(0).Max());
+    string Signo(decimal? v, string suf = "") => v == null ? "—" : (v > 0 ? "+" : "") + Formato.Num(v, suf);
+    var q = new Dictionary<string, string?> { ["desde"] = Model.Desde, ["hasta"] = Model.Hasta, ["entrenadorId"] = Model.EntrenadorId?.ToString() };
+}
+
+<div class="page-head">
+    <div>
+        <h1>Reportes</h1>
+        <p>Avance de todos los clientes en un periodo. Descárguelo para Excel o como PDF.</p>
+    </div>
+    <div class="page-actions">
+        <details class="menu-drop">
+            <summary class="btn btn-ghost"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> Excel</summary>
+            <div class="menu-pop">
+                <a asp-action="Descargar" asp-route-tipo="clientes" asp-all-route-data="q">Resumen por cliente</a>
+                <a asp-action="Descargar" asp-route-tipo="entrenamientos" asp-all-route-data="q">Todos los entrenamientos</a>
+                <a asp-action="Descargar" asp-route-tipo="mediciones" asp-all-route-data="q">Todas las mediciones</a>
+            </div>
+        </details>
+        <a class="btn" asp-action="Imprimir" asp-all-route-data="q" target="_blank"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /></svg> Reporte PDF</a>
+    </div>
+</div>
+
+<partial name="_Filtro" model="Model" />
+
+<div class="stats">
+    <div class="card stat"><div><strong>@Model.Filas.Count</strong><span>Clientes (@Model.ClientesActivos activos)</span></div></div>
+    <div class="card stat"><div><strong>@Model.TotalEntrenamientos</strong><span>Entrenamientos en el periodo</span></div></div>
+    <div class="card stat"><div><strong>@Model.CumplimientoPromedio%</strong><span>Cumplimiento promedio</span></div></div>
+    <div class="card stat"><div><strong>@Model.NuevosClientes</strong><span>Clientes nuevos</span></div></div>
+</div>
+
+@if (Model.PorMes.Any())
+{
+    <section class="card card-pad" style="margin-bottom:20px">
+        <h2 class="section-title">Entrenamientos por mes</h2>
+        <div class="bars">
+            @foreach (var (mes, n) in Model.PorMes)
+            {
+                <div class="bar"><b>@n</b><span style="height:@(n * 100 / maxMes)%"></span><small>@mes</small></div>
+            }
+        </div>
+    </section>
+}
+
+<section class="card">
+    <div class="table-wrap">
+        <table class="data-table rep-table">
+            <thead>
+                <tr><th>Cliente</th><th>Entrenador/a</th><th>Rutina actual</th><th class="num">Entrenam.</th><th class="num">Cumplim.</th><th class="num">Peso</th><th class="num">Cambio</th><th class="num">% grasa</th><th class="num">% músculo</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Model.Filas)
+                {
+                    <tr>
+                        <td><a asp-controller="Clientes" asp-action="Detalle" asp-route-id="@f.Cliente.Id" class="person"><span class="avatar badge-@Membresias.Color(f.Cliente.Membresia)">@f.Cliente.Iniciales</span><span><b>@f.Cliente.NombreCompleto</b><small class="text-muted" style="display:block">@Formato.Nombre(f.Cliente.Membresia) · @Formato.Nombre(f.Cliente.Estado)</small></span></a></td>
+                        <td class="text-muted">@f.Entrenador</td>
+                        <td>@(f.RutinaActual ?? "—")</td>
+                        <td class="num">@f.Entrenamientos</td>
+                        <td class="num">@if (f.RutinaActual != null) { <span class="badge @(f.Cumplimiento >= 75 ? "badge-green" : f.Cumplimiento >= 50 ? "badge-yellow" : "badge-red")">@f.Cumplimiento%</span> } else { <span class="text-muted">—</span> }</td>
+                        <td class="num">@(f.Ultima == null ? "—" : Formato.Kg(f.Ultima.PesoKg))</td>
+                        <td class="num">@Signo(f.CambioPeso, " kg")</td>
+                        <td class="num">@Formato.Num(f.Ultima?.GrasaPct, "%")</td>
+                        <td class="num">@Formato.Num(f.Ultima?.MusculoPct, "%")</td>
+                        <td class="rep-actions">
+                            <a class="btn btn-ghost btn-sm" asp-controller="Clientes" asp-action="Exportar" asp-route-id="@f.Cliente.Id" asp-route-desde="@Model.Desde" asp-route-hasta="@Model.Hasta" title="Historial en Excel">Excel</a>
+                            <a class="btn btn-ghost btn-sm" asp-controller="Clientes" asp-action="Reporte" asp-route-id="@f.Cliente.Id" asp-route-desde="@Model.Desde" asp-route-hasta="@Model.Hasta" target="_blank" title="Reporte PDF">PDF</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

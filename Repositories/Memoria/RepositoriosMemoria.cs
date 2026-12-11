@@ -53,20 +53,22 @@ namespace RhynoPerformance.Repositories.Memoria
     {
         public PlanRepositoryMemoria(MemoriaDb db) : base(db) { }
 
-        // Un cliente solo tiene un plan activo: al crear uno nuevo, los anteriores se desactivan.
-        public override void Agregar(PlanEntrenamiento plan)
-        {
-            lock (Db.Candado)
-            {
-                if (plan.Activo)
-                    foreach (var p in Tabla.Where(p => p.ClienteId == plan.ClienteId)) p.Activo = false;
-            }
-            base.Agregar(plan);
-        }
-
+        // Un cliente puede tener varias rutinas: la en curso, las programadas a futuro y el historial.
+        // Que no se crucen las fechas lo valida el controlador antes de guardar.
         public PlanEntrenamiento? ObtenerActivoPorCliente(int clienteId)
         {
-            lock (Db.Candado) return Tabla.FirstOrDefault(p => p.ClienteId == clienteId && p.Activo);
+            var hoy = DateTime.Today;
+            lock (Db.Candado)
+            {
+                var vigentes = Tabla.Where(p => p.ClienteId == clienteId && p.Activo).ToList();
+                return vigentes.FirstOrDefault(p => p.FechaInicio.Date <= hoy && p.FechaFin.Date >= hoy)
+                    ?? vigentes.Where(p => p.FechaInicio.Date > hoy).OrderBy(p => p.FechaInicio).FirstOrDefault();
+            }
+        }
+
+        public IEnumerable<PlanEntrenamiento> ObtenerPorCliente(int clienteId)
+        {
+            lock (Db.Candado) return Tabla.Where(p => p.ClienteId == clienteId).OrderByDescending(p => p.FechaInicio).ToList();
         }
 
         public IEnumerable<PlanEntrenamiento> ObtenerPorEntrenador(int entrenadorId)
@@ -91,7 +93,6 @@ namespace RhynoPerformance.Repositories.Memoria
                 if (plan == null) return;
                 sesion.Id = Db.SiguienteIdSesion();
                 plan.Sesiones.Add(sesion);
-                plan.Sesiones = plan.Sesiones.OrderBy(s => OrdenDia(s.Dia)).ToList();
             }
         }
 
@@ -121,7 +122,7 @@ namespace RhynoPerformance.Repositories.Memoria
         }
 
         // Lunes primero, domingo al final
-        public static int OrdenDia(DayOfWeek d) => d == DayOfWeek.Sunday ? 7 : (int)d;
+        public static int OrdenDia(DayOfWeek? d) => d == null ? 8 : d == DayOfWeek.Sunday ? 7 : (int)d;
     }
 
     public class EntrenamientoRepositoryMemoria : RepositorioMemoria<EntrenamientoCompletado>, IEntrenamientoRepository
@@ -137,6 +138,12 @@ namespace RhynoPerformance.Repositories.Memoria
         {
             lock (Db.Candado)
                 return Tabla.FirstOrDefault(e => e.ClienteId == clienteId && e.SesionId == sesionId && e.Fecha.Date == fecha.Date);
+        }
+
+        public EntrenamientoCompletado? ObtenerDeSemana(int clienteId, int planId, int sesionId, int semana)
+        {
+            lock (Db.Candado)
+                return Tabla.FirstOrDefault(e => e.ClienteId == clienteId && e.PlanId == planId && e.SesionId == sesionId && e.Semana == semana);
         }
     }
 

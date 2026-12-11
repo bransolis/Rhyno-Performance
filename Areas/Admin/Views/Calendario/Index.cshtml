@@ -1,0 +1,175 @@
+﻿@model CalendarioVM
+@{
+    ViewData["Title"] = "Calendario de clases";
+    const int altoHora = 48;   // px por hora en la cuadrícula
+    var f = Model.Form;
+    int horas = Model.HoraFin - Model.HoraInicio;
+    string Px(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "px";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Calendario de clases</h1>
+        <p>Las clases son fijas cada semana. Toque un espacio vacío para crear una clase o una clase para editarla. Los cambios se ven al instante en la página de inicio.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="horario" target="_blank">Ver en la página</a>
+    </div>
+</div>
+
+<div class="cal-layout">
+    @* ---- Cuadrícula semanal ---- *@
+    <section class="card cal-card">
+        <div class="cal-scroll">
+            <div class="cal-grid" style="--hora:@(altoHora)px;--horas:@horas">
+                <div class="cal-corner"></div>
+                @foreach (var d in CalendarioVM.Dias)
+                {
+                    bool hoy = d == DateTime.Today.DayOfWeek;
+                    <div class="cal-day @(hoy ? "hoy" : "")">@Formato.DiaCorto(d)@(hoy ? " · hoy" : "")</div>
+                }
+
+                <div class="cal-hours">
+                    @for (int h = Model.HoraInicio; h < Model.HoraFin; h++)
+                    {
+                        <span>@Formato.Hora(TimeSpan.FromHours(h))</span>
+                    }
+                </div>
+
+                @foreach (var d in CalendarioVM.Dias)
+                {
+                    <div class="cal-col">
+                        @* Espacios vacíos: cada hora es un enlace para crear una clase ahí *@
+                        @for (int h = Model.HoraInicio; h < Model.HoraFin; h++)
+                        {
+                            <a class="cal-slot" asp-action="Index" asp-route-dia="@d" asp-route-hora="@h" asp-fragment="form-clase"
+                               aria-label="Nueva clase el @Formato.Dia(d).ToLower() a las @Formato.Hora(TimeSpan.FromHours(h))"><span>+</span></a>
+                        }
+                        @{ int n = 0; }
+                        @foreach (var c in Model.Clases.Where(c => c.Dia == d).OrderBy(c => c.Hora))
+                        {
+                            double top = (c.Hora.TotalHours - Model.HoraInicio) * altoHora;
+                            double alto = Math.Max(30, c.DuracionMin / 60.0 * altoHora - 4);
+                            <a class="cal-event tone-@c.Color @(c.Id == f.Id ? "sel" : "")" asp-action="Index" asp-route-editar="@c.Id" asp-fragment="form-clase"
+                               style="top:@Px(top + 2);height:@Px(alto);animation-delay:@((n++ * 0.05).ToString(System.Globalization.CultureInfo.InvariantCulture))s"
+                               title="@c.Disciplina · @Formato.Hora(c.Hora) – @Formato.Hora(c.Fin)">
+                                <b>@c.Disciplina</b>
+                                <small>@Formato.Hora(c.Hora) · @c.DuracionMin min</small>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="cal-legend">
+            <span><i class="tone-orange"></i>Funcionales · Cross</span>
+            <span><i class="tone-yellow"></i>Hyrox</span>
+            <span><i class="tone-purple"></i>Cardio Dance · Step</span>
+            <span><i class="tone-cyan"></i>Otra</span>
+            <span class="text-muted">@Model.Clases.Count clases por semana</span>
+        </div>
+    </section>
+
+    @* ---- Formulario ---- *@
+    <section class="card card-pad cal-form" id="form-clase">
+        <h2 class="section-title">@(Model.Editando ? "Editar clase" : "Nueva clase")</h2>
+        <form asp-action="Guardar" method="post" class="stack" style="gap:14px" data-clase-form>
+            <input type="hidden" asp-for="Form.Id" />
+            <div asp-validation-summary="All" class="text-danger"></div>
+
+            <div class="form-group">
+                <label asp-for="Form.Disciplina" class="form-label">Clase</label>
+                <input asp-for="Form.Disciplina" class="form-control" list="disciplinas" required maxlength="40" data-disciplina />
+                <datalist id="disciplinas">
+                    @foreach (var d in ClaseHorario.Disciplinas)
+                    {
+                        <option value="@d"></option>
+                    }
+                </datalist>
+            </div>
+
+            <div class="form-grid" style="gap:12px">
+                <div class="form-group">
+                    <label asp-for="Form.Dia" class="form-label"></label>
+                    <select asp-for="Form.Dia" class="form-control">
+                        @foreach (var d in CalendarioVM.Dias)
+                        {
+                            <option value="@d">@Formato.Dia(d)</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="Form_Hora" class="form-label">Hora de inicio</label>
+                    <input id="Form_Hora" name="Form.Hora" type="time" step="900" min="05:00" max="20:45" class="form-control" value="@f.Hora.ToString(@"hh\:mm")" required />
+                </div>
+                <div class="form-group">
+                    <label asp-for="Form.DuracionMin" class="form-label"></label>
+                    <select asp-for="Form.DuracionMin" class="form-control">
+                        @foreach (var m in new[] { 30, 45, 50, 60, 75, 90 })
+                        {
+                            <option value="@m">@m min</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label asp-for="Form.Color" class="form-label">Color</label>
+                    <select asp-for="Form.Color" class="form-control" data-color>
+                        <option value="orange">Naranja</option>
+                        <option value="yellow">Amarillo</option>
+                        <option value="purple">Morado</option>
+                        <option value="cyan">Cian</option>
+                    </select>
+                </div>
+            </div>
+
+            <label class="switch-row">
+                <input asp-for="Form.SoloPremium" type="checkbox" data-premium />
+                <span><b>Solo Plan Premium</b><small>Se marca como «Premium» en el horario de la página.</small></span>
+            </label>
+
+            <div class="cal-preview tone-@f.Color" data-preview>
+                <b data-preview-name>@f.Disciplina</b>
+                <small>Así se verá en el calendario</small>
+            </div>
+
+            <div class="form-actions" style="margin:0">
+                @if (Model.Editando)
+                {
+                    <a class="btn btn-ghost" asp-action="Index">+ Nueva</a>
+                }
+                <button class="btn" type="submit">@(Model.Editando ? "Guardar cambios" : "Agregar al calendario")</button>
+            </div>
+        </form>
+
+        @if (Model.Editando)
+        {
+            <form asp-action="Eliminar" asp-route-id="@f.Id" method="post" onsubmit="return confirm('¿Eliminar esta clase del horario?');" style="margin-top:10px">
+                <button class="btn btn-ghost btn-block danger-text" type="submit">Eliminar esta clase</button>
+            </form>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        // Al escribir la clase, sugiere el color y si es Premium; actualiza la vista previa
+        (function () {
+            var form = document.querySelector('[data-clase-form]');
+            if (!form) return;
+            var estilos = { 'Funcionales': ['orange', true], 'Cross': ['orange', true], 'Hyrox': ['yellow', true], 'Cardio Dance': ['purple', false], 'Cardio Step': ['purple', false] };
+            var disc = form.querySelector('[data-disciplina]'), color = form.querySelector('[data-color]'),
+                premium = form.querySelector('[data-premium]'), prev = form.querySelector('[data-preview]'),
+                prevName = form.querySelector('[data-preview-name]');
+            function pintar() {
+                prev.className = 'cal-preview tone-' + color.value;
+                prevName.textContent = disc.value || 'Clase';
+            }
+            disc.addEventListener('input', function () {
+                var e = estilos[disc.value.trim()];
+                if (e) { color.value = e[0]; premium.checked = e[1]; }
+                pintar();
+            });
+            color.addEventListener('change', pintar);
+        })();
+    </script>
+}

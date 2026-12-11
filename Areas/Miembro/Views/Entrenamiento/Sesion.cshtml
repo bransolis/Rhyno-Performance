@@ -1,64 +1,103 @@
-@using RhynoPerformance.Models.Entidades
-@using RhynoPerformance.Models.ViewModels
-@using RhynoPerformance.Services
-@using Microsoft.AspNetCore.Mvc.Rendering
-@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-@{
-    Layout = "/Views/Shared/_PanelLayout.cshtml";
-}
 @model SesionEntrenamientoVM
 @{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
     var s = Model.Sesion;
-    ViewData["Title"] = $"Sesión {s.Codigo}";
-    var marcados = Model.Registro?.EjerciciosHechos ?? new List<int>();
+    var r = Model.Registro;
+    ViewData["Title"] = $"Sesión {Model.Numero}";
+    string Duracion(int seg) => seg >= 3600 ? $"{seg / 3600} h {seg % 3600 / 60} min" : $"{seg / 60} min";
 }
 
-<a class="back-link" asp-controller="Plan" asp-action="Index">← Mi plan</a>
+<a class="back-link" asp-controller="Plan" asp-action="Index" asp-route-semana="@Model.Semana" asp-fragment="semana">← Semana @Model.Semana</a>
+
 <div class="page-head">
     <div>
-        <span class="badge badge-orange">Sesión @s.Codigo · @Formato.Dia(s.Dia)</span>
+        <span class="badge badge-orange">Sesión @Model.Numero · Semana @Model.Semana</span>
         <h1 style="margin-top:8px">@s.Nombre</h1>
         <p>@s.Ejercicios.Count ejercicios · @Model.Plan.Nombre</p>
     </div>
+    <div class="page-actions">
+        @if (Model.PuedeEntrenar)
+        {
+            <a class="btn btn-lg" asp-action="Activo" asp-route-id="@s.Id">▶ @(r == null ? "Empezar entrenamiento" : "Volver a hacerla")</a>
+        }
+    </div>
 </div>
 
-@if (!Model.EsHoy)
+@if (r != null)
 {
-    <div class="alert alert-warning">Esta sesión le toca el @Formato.Dia(s.Dia).ToLower(). Puede verla, pero solo se registra el día que corresponde.</div>
+    <section class="card card-pad done-card">
+        <div class="done-stats">
+            <div><small>Hecha el</small><b>@Formato.Dia(r.Fecha.DayOfWeek) @Formato.FechaCorta(r.Fecha)</b></div>
+            @if (r.DuracionSeg > 0)
+            {
+                <div><small>Duración</small><b>@Duracion(r.DuracionSeg)</b></div>
+            }
+            @if (r.TotalRepeticiones > 0)
+            {
+                <div><small>Repeticiones</small><b>@r.TotalRepeticiones</b></div>
+            }
+            <div><small>Ejercicios</small><b>@r.EjerciciosHechos.Count de @s.Ejercicios.Count</b></div>
+        </div>
+
+        <form asp-action="GuardarNota" method="post" class="note-form">
+            <input type="hidden" name="registroId" value="@r.Id" />
+            <span class="note-label">¿Cómo se sintió?</span>
+            <div class="mood-row" role="radiogroup" aria-label="Cómo se sintió">
+                @foreach (var m in EntrenamientoCompletado.Sensaciones)
+                {
+                    <label class="mood"><input type="radio" name="sensacion" value="@m" checked="@(r.Sensacion == m)" /><span>@m</span></label>
+                }
+            </div>
+            <label for="nota" class="note-label">Notas de este entrenamiento</label>
+            <textarea id="nota" name="nota" class="form-control" rows="3" maxlength="500" placeholder="Ej.: la sentadilla se sintió pesada, subí 5 lb en hip thrust…">@r.Nota</textarea>
+            <button class="btn" type="submit" style="justify-self:start">Guardar nota</button>
+        </form>
+    </section>
+}
+else if (Model.Semana < Model.SemanaActual)
+{
+    <div class="alert alert-warning">Esta sesión no se registró en la semana @Model.Semana. Abajo puede ver lo que le tocaba.</div>
+}
+else if (Model.Semana > Model.SemanaActual)
+{
+    <div class="alert alert-warning">Esta semana todavía no empieza. Puede revisar los ejercicios para ir preparándose.</div>
 }
 
-<form asp-action="Completar" asp-route-id="@s.Id" method="post" class="stack" style="max-width:760px">
-    <ul class="workout-list">
-        @for (int i = 0; i < s.Ejercicios.Count; i++)
-        {
-            var it = s.Ejercicios[i];
-            Model.Ejercicios.TryGetValue(it.EjercicioId, out var ej);
-            <li>
-                <label class="workout-item">
-                    <input type="checkbox" name="hechos" value="@it.Id" checked="@marcados.Contains(it.Id)" disabled="@(!Model.EsHoy)" />
-                    <div>
-                        <span class="w-name">@(i + 1). @(ej?.Nombre ?? "Ejercicio")</span>
-                        <span class="w-meta">@ej?.GrupoMuscular · @ej?.Equipo · descanso @it.DescansoSeg s</span>
-                        @if (!string.IsNullOrEmpty(ej?.Instrucciones))
-                        {
-                            <span class="w-meta" style="display:block;margin-top:4px">💡 @ej.Instrucciones</span>
-                        }
-                    </div>
-                    <div class="w-target">
-                        <b>@it.Series × @it.Repeticiones</b>
-                        @if (it.PesoKg.HasValue)
-                        {
-                            <span>@Formato.Kg(it.PesoKg)</span>
-                        }
-                    </div>
-                </label>
-            </li>
-        }
-    </ul>
-
-    @if (Model.EsHoy)
+<h2 class="section-title" style="margin-top:24px">Ejercicios</h2>
+<div class="ex-list">
+    @{ int n = 0; }
+    @foreach (var it in s.Ejercicios)
     {
-        <button class="btn btn-lg btn-block" type="submit">✓ Guardar entrenamiento</button>
-        <p class="text-muted" style="font-size:13px;text-align:center">Marque los ejercicios que completó. Puede guardar aunque le falte alguno.</p>
+        var e = Model.Ejercicios.GetValueOrDefault(it.EjercicioId);
+        var (tipo, src) = Video.Resolver(e?.VideoUrl);
+        bool hecho = r?.EjerciciosHechos.Contains(it.Id) ?? false;
+        n++;
+        <article class="card ex-row" style="animation-delay:@((n * 0.05).ToString(System.Globalization.CultureInfo.InvariantCulture))s">
+            <button type="button" class="ex-media" data-video-tipo="@tipo" data-video-src="@src" data-video-titulo="@e?.Nombre"
+                    aria-label="@(tipo == "" ? "Este ejercicio todavía no tiene video" : $"Ver video de {e?.Nombre}")" @(tipo == "" && string.IsNullOrEmpty(e?.GifUrl) ? "disabled" : "")>
+                @if (!string.IsNullOrEmpty(e?.GifUrl))
+                {
+                    <img src="@e.GifUrl" alt="" loading="lazy" />
+                }
+                <span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg></span>
+            </button>
+            <div class="ex-info">
+                <b>@n. @(e?.Nombre ?? "Ejercicio")</b>
+                <small>@it.Series series × @it.Repeticiones@(it.PesoKg.HasValue ? $" · {Formato.Kg(it.PesoKg)}" : "") · descanso @it.DescansoSeg s</small>
+                @if (!string.IsNullOrEmpty(it.Notas ?? e?.Instrucciones))
+                {
+                    <small class="text-muted">@(it.Notas ?? e?.Instrucciones)</small>
+                }
+                @if (tipo == "" && string.IsNullOrEmpty(e?.GifUrl))
+                {
+                    <small class="text-muted">Video próximamente</small>
+                }
+            </div>
+            <span class="ex-check @(hecho ? "on" : "")" aria-label="@(hecho ? "Hecho" : "Sin registrar")">
+                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg>
+            </span>
+        </article>
     }
-</form>
+</div>
+
+<partial name="_VideoModal" />

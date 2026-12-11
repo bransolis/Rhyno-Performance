@@ -1,0 +1,80 @@
+﻿@model EditorRutinaVM
+@{
+    var p = Model.Plan!;
+    var c = Model.Cliente!;
+    var estado = p.Estado(DateTime.Today);
+    ViewData["Title"] = p.Nombre;
+    string color = estado switch { EstadoPlan.EnProgreso => "orange", EstadoPlan.Programada => "cyan", EstadoPlan.Completada => "green", _ => "red" };
+}
+
+<a class="back-link" asp-controller="Clientes" asp-action="Detalle" asp-route-id="@c.Id" asp-fragment="rutinas">← @c.NombreCompleto</a>
+<div class="page-head">
+    <div>
+        <span class="badge badge-@color">@Formato.Nombre(estado)</span>
+        <h1 style="margin-top:8px">@p.Nombre</h1>
+        <p>@c.NombreCompleto · @Formato.Fecha(p.FechaInicio) – @Formato.Fecha(p.FechaFin) · @p.Sesiones.Count sesiones por semana</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-ghost" asp-action="Crear" asp-route-clienteId="@c.Id">+ Programar siguiente</a>
+        @if (estado is EstadoPlan.EnProgreso or EstadoPlan.Programada)
+        {
+            <form asp-action="Terminar" asp-route-id="@p.Id" method="post" onsubmit="return confirm('¿Terminar «@p.Nombre» antes de tiempo? Queda en el historial.');">
+                <button class="btn btn-ghost danger-text" type="submit">Terminar rutina</button>
+            </form>
+        }
+        else if (estado == EstadoPlan.Reemplazada)
+        {
+            <form asp-action="Reactivar" asp-route-id="@p.Id" method="post"><button class="btn btn-ghost" type="submit">Reactivar</button></form>
+        }
+    </div>
+</div>
+
+@if (estado == EstadoPlan.Completada)
+{
+    <div class="alert alert-warning">Esta rutina ya terminó. Los cambios no afectan los entrenamientos que el cliente ya registró.</div>
+}
+
+<div class="grid-main">
+    <div class="stack">
+        <partial name="_EditorRutina" model="Model" />
+    </div>
+    <div class="stack">
+        <section class="card card-pad">
+            <h2 class="section-title">Datos de la rutina</h2>
+            <form asp-action="GuardarDatos" asp-route-id="@p.Id" method="post" class="stack" style="gap:12px">
+                <div class="form-group"><label class="form-label" for="nombre">Nombre</label><input id="nombre" name="nombre" value="@p.Nombre" class="form-control" maxlength="80" required /></div>
+                <div class="form-group"><label class="form-label" for="objetivo">Objetivo</label><input id="objetivo" name="objetivo" value="@p.Objetivo" class="form-control" maxlength="200" /></div>
+                <div class="form-grid" style="gap:12px">
+                    <div class="form-group"><label class="form-label" for="fechaInicio">Inicio</label><input id="fechaInicio" name="fechaInicio" type="date" value="@p.FechaInicio.ToString("yyyy-MM-dd")" class="form-control" /></div>
+                    <div class="form-group"><label class="form-label" for="semanas">Semanas</label><input id="semanas" name="semanas" type="number" min="1" max="52" value="@p.Semanas" class="form-control" /></div>
+                </div>
+                <button class="btn" type="submit">Guardar datos</button>
+            </form>
+        </section>
+
+        <section class="card card-pad">
+            <h2 class="section-title">Revisión</h2>
+            <ul class="checks">
+                @foreach (var (ok, texto) in Model.Validaciones)
+                {
+                    <li class="@(ok ? "ok" : "no")">@(ok ? "✓" : "•") @texto</li>
+                }
+            </ul>
+        </section>
+
+        <section class="card card-pad">
+            <h2 class="section-title">Reutilizar</h2>
+            <p class="text-muted" style="font-size:14px;margin-bottom:12px">Guarde esta rutina en su biblioteca para asignarla a otros clientes.</p>
+            <form asp-action="GuardarEnBiblioteca" asp-route-id="@p.Id" method="post" class="stack" style="gap:10px">
+                <label class="visually-hidden" for="cat">Categoría</label>
+                <select id="cat" name="categoria" class="form-control">
+                    @foreach (var cat in RutinaPlantilla.Categorias)
+                    {
+                        <option>@cat</option>
+                    }
+                </select>
+                <button class="btn btn-ghost" type="submit">Guardar en mis rutinas</button>
+            </form>
+        </section>
+    </div>
+</div>

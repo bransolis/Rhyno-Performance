@@ -87,6 +87,18 @@ namespace RhynoPerformance.Models.Entidades
         public bool Activo { get; set; } = true;
         public bool Eliminado { get; set; }
 
+        // ---- Lo que se muestra en la página pública ----
+        // Ruta de la foto subida por el administrador (/uploads/entrenadores/...)
+        [Display(Name = "Foto")]
+        public string? FotoUrl { get; set; }
+
+        [Display(Name = "Mostrar en la página de inicio")]
+        public bool MostrarEnInicio { get; set; } = true;
+
+        [Display(Name = "Descripción corta")]
+        [StringLength(240)]
+        public string? Bio { get; set; }
+
         public string NombreCompleto => $"{Nombre} {Apellidos}";
         public string Iniciales => $"{Cliente.Inicial(Nombre)}{Cliente.Inicial(Apellidos)}";
 

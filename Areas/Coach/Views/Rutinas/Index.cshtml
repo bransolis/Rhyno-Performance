@@ -1,83 +1,112 @@
-@using RhynoPerformance.Models.Entidades
-@using RhynoPerformance.Models.ViewModels
-@using RhynoPerformance.Services
-@using Microsoft.AspNetCore.Mvc.Rendering
-@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-@{
-    Layout = "/Views/Shared/_PanelLayout.cshtml";
-}
-@model List<PlanEntrenamiento>
+@model BibliotecaVM
 @{
     ViewData["Title"] = "Rutinas";
-    var clientes = (Dictionary<int, Cliente>)ViewBag.Clientes;
-    var cumplimiento = (Dictionary<int, int>)ViewBag.Cumplimiento;
-    var hoy = DateTime.Today;
+    bool gimnasio = Model.Vista == "gimnasio";
 }
 
 <div class="page-head">
     <div>
         <h1>Rutinas</h1>
-        <p>Planes que usted ha creado para sus clientes</p>
+        <p>Arme sus rutinas una vez y asígnelas a cualquier cliente: se cargan solas y luego puede ajustarlas a la persona.</p>
     </div>
     <div class="page-actions">
         <a class="btn" asp-action="Crear">+ Nueva rutina</a>
     </div>
 </div>
 
-<div class="card">
-    @if (!Model.Any())
+<div class="lib-tabs" role="tablist">
+    <a role="tab" class="lib-tab @(!gimnasio ? "on" : "")" aria-selected="@(!gimnasio ? "true" : "false")" asp-route-vista="mias">
+        Mis rutinas <small>@Model.TotalMias</small>
+    </a>
+    <a role="tab" class="lib-tab @(gimnasio ? "on" : "")" aria-selected="@(gimnasio ? "true" : "false")" asp-route-vista="gimnasio">
+        Precreadas del gimnasio <small>@Model.TotalGimnasio</small>
+    </a>
+</div>
+
+<form method="get" class="toolbar lib-filters">
+    <input type="hidden" name="vista" value="@Model.Vista" />
+    <label class="visually-hidden" for="q">Buscar</label>
+    <input id="q" name="q" value="@Model.Q" class="form-control" placeholder="Buscar rutina…" />
+    <div class="chips">
+        <a class="chip-filter @(string.IsNullOrEmpty(Model.Categoria) ? "on" : "")" asp-route-vista="@Model.Vista" asp-route-q="@Model.Q">Todas</a>
+        @foreach (var cat in RutinaPlantilla.Categorias)
+        {
+            <a class="chip-filter @(Model.Categoria == cat ? "on" : "")" asp-route-vista="@Model.Vista" asp-route-categoria="@cat" asp-route-q="@Model.Q">@cat</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Rutinas.Any())
+{
+    <div class="card empty">
+        @if (gimnasio)
+        {
+            <span>No hay rutinas precreadas con ese filtro.</span>
+        }
+        else
+        {
+            <span>Todavía no tiene rutinas propias. Cree una nueva o copie una de las <a asp-route-vista="gimnasio" style="color:var(--primary-text);font-weight:600">precreadas del gimnasio</a>.</span>
+        }
+    </div>
+}
+
+<div class="lib-grid">
+    @{ int n = 0; }
+    @foreach (var r in Model.Rutinas)
     {
-        <div class="empty">Todavía no ha creado rutinas.</div>
-    }
-    else
-    {
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead><tr><th>Plan</th><th>Cliente</th><th>Periodo</th><th>Sesiones</th><th>Cumplimiento</th><th></th></tr></thead>
-                <tbody>
-                    @foreach (var p in Model)
+        string tono = r.Categoria switch { "Glúteo y pierna" => "purple", "Tren superior" => "cyan", "Pérdida de grasa" => "yellow", "Principiantes" => "cyan", _ => "orange" };
+        int veces = Model.VecesAsignada.GetValueOrDefault(r.Id);
+        <article class="card lib-card" style="animation-delay:@((n++ * 0.04).ToString(System.Globalization.CultureInfo.InvariantCulture))s">
+            <div class="lib-top tone-@tono">
+                <span class="lib-cat">@r.Categoria</span>
+                <span class="lib-level">@Formato.Nombre(r.Nivel)</span>
+            </div>
+            <div class="lib-body">
+                <h3>@r.Nombre</h3>
+                @if (!string.IsNullOrEmpty(r.Objetivo))
+                {
+                    <p class="text-muted">@r.Objetivo</p>
+                }
+                <div class="lib-meta">
+                    <span><b>@r.Sesiones.Count</b> sesiones</span>
+                    <span><b>@r.TotalEjercicios</b> ejercicios</span>
+                    <span><b>@r.Semanas</b> semanas</span>
+                </div>
+                <div class="lib-ses">
+                    @for (int i = 0; i < r.Sesiones.Count; i++)
                     {
-                        var c = clientes[p.ClienteId];
-                        int semana = p.SemanaActual(hoy);
-                        <tr>
-                            <td>
-                                <b>@p.Nombre</b><br />
-                                @if (!p.Activo)
-                                {
-                                    <span class="badge">Reemplazado</span>
-                                }
-                                else if (semana == 0)
-                                {
-                                    <span class="badge badge-cyan">Empieza @Formato.FechaCorta(p.FechaInicio)</span>
-                                }
-                                else if (semana > p.Semanas)
-                                {
-                                    <span class="badge badge-red">Finalizado</span>
-                                }
-                                else
-                                {
-                                    <span class="badge badge-orange">Semana @semana de @p.Semanas</span>
-                                }
-                            </td>
-                            <td>@c.NombreCompleto</td>
-                            <td class="text-muted">@Formato.FechaCorta(p.FechaInicio) — @Formato.FechaCorta(p.FechaFin)</td>
-                            <td>
-                                <div class="chips">
-                                    @foreach (var s in p.Sesiones)
-                                    {
-                                        <span class="badge" title="@s.Nombre">@s.Codigo · @Formato.DiaCorto(s.Dia)</span>
-                                    }
-                                </div>
-                            </td>
-                            <td style="min-width:120px">
-                                <div class="progress green"><i style="width:@cumplimiento[p.Id]%"></i></div>
-                                <small class="text-muted">@cumplimiento[p.Id]%</small>
-                            </td>
-                            <td><div class="row-actions"><a class="btn btn-ghost btn-sm" asp-action="Editar" asp-route-id="@p.Id">Abrir</a></div></td>
-                        </tr>
+                        <span>S@(i + 1) · @r.Sesiones[i].Nombre</span>
                     }
-                </tbody>
-            </table>
-        </div>
+                </div>
+                @if (veces > 0)
+                {
+                    <small class="text-muted">Asignada @veces vez@(veces == 1 ? "" : "es")</small>
+                }
+            </div>
+            <div class="lib-actions">
+                @if (gimnasio)
+                {
+                    <a class="btn btn-ghost btn-sm" asp-action="Editar" asp-route-id="@r.Id">Ver</a>
+                    @if (Model.YaCopiadas.Contains(r.Id))
+                    {
+                        <span class="badge badge-green">✓ En mis rutinas</span>
+                    }
+                    else
+                    {
+                        <form asp-action="Copiar" asp-route-id="@r.Id" method="post"><button class="btn btn-sm" type="submit">+ Agregar a mis rutinas</button></form>
+                    }
+                    <a class="btn btn-ghost btn-sm" asp-controller="Planes" asp-action="Crear" asp-route-plantillaId="@r.Id">Asignar</a>
+                }
+                else
+                {
+                    <a class="btn btn-sm" asp-controller="Planes" asp-action="Crear" asp-route-plantillaId="@r.Id">Asignar a cliente</a>
+                    <a class="btn btn-ghost btn-sm" asp-action="Editar" asp-route-id="@r.Id">Editar</a>
+                    <form asp-action="Copiar" asp-route-id="@r.Id" method="post"><button class="btn btn-ghost btn-sm" type="submit" title="Duplicar">Duplicar</button></form>
+                    <form asp-action="Eliminar" asp-route-id="@r.Id" method="post" onsubmit="return confirm('¿Quitar «@r.Nombre» de sus rutinas? Las rutinas ya asignadas a clientes no cambian.');">
+                        <button class="icon-btn danger" type="submit" aria-label="Quitar @r.Nombre"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg></button>
+                    </form>
+                }
+            </div>
+        </article>
     }
 </div>

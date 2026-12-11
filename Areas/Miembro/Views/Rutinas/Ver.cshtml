@@ -1,0 +1,57 @@
+﻿@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model PlanEntrenamiento
+@{
+    ViewData["Title"] = Model.Nombre;
+    var ejercicios = (Dictionary<int, Ejercicio>)ViewBag.Ejercicios;
+    var hechas = (Dictionary<int, int>)ViewBag.Hechas;
+    var estado = Model.Estado(DateTime.Today);
+}
+
+<a class="back-link" asp-action="Index">← Mis rutinas</a>
+<div class="page-head">
+    <div>
+        <span class="badge @(estado == EstadoPlan.EnProgreso ? "badge-orange" : estado == EstadoPlan.Programada ? "badge-cyan" : "")">@Formato.Nombre(estado)</span>
+        <h1 style="margin-top:8px">@Model.Nombre</h1>
+        <p>@Formato.Fecha(Model.FechaInicio) – @Formato.Fecha(Model.FechaFin) · @Model.Semanas semanas · @Model.Sesiones.Count sesiones por semana@(Model.Objetivo != null ? " · " + Model.Objetivo : "")</p>
+    </div>
+    @if (estado == EstadoPlan.EnProgreso)
+    {
+        <div class="page-actions"><a class="btn" asp-controller="Plan" asp-action="Index">▶ Empezar</a></div>
+    }
+</div>
+
+<div class="stack">
+    @for (int i = 0; i < Model.Sesiones.Count; i++)
+    {
+        var s = Model.Sesiones[i];
+        <section class="card card-pad">
+            <div class="section-bar">
+                <h2 class="section-title" style="margin:0">Sesión @(i + 1) · @s.Nombre</h2>
+                <small class="text-muted">@s.Ejercicios.Count ejercicios@(hechas.TryGetValue(s.Id, out var n) ? $" · la hizo {n} {(n == 1 ? "vez" : "veces")}" : "")</small>
+            </div>
+            @foreach (var it in s.Ejercicios)
+            {
+                var e = ejercicios.GetValueOrDefault(it.EjercicioId);
+                var (tipo, src) = Video.Resolver(e?.VideoUrl);
+                <div class="list-item">
+                    <span>
+                        <b>@(e?.Nombre ?? "Ejercicio")</b>
+                        <small class="text-muted" style="display:block">@it.Series × @it.Repeticiones@(it.PesoKg.HasValue ? $" · {Formato.Kg(it.PesoKg)}" : "") · descanso @it.DescansoSeg s@(it.Notas != null ? " · " + it.Notas : "")</small>
+                    </span>
+                    @if (tipo != "")
+                    {
+                        <button type="button" class="btn btn-ghost btn-sm" data-video-tipo="@tipo" data-video-src="@src" data-video-titulo="@e?.Nombre">▶ Video</button>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+<partial name="_VideoModal" />

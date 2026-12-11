@@ -27,6 +27,9 @@ builder.Services.AddScoped<IPlanRepository, PlanRepositoryMemoria>();
 builder.Services.AddScoped<IEntrenamientoRepository, EntrenamientoRepositoryMemoria>();
 builder.Services.AddScoped<IMedicionRepository, MedicionRepositoryMemoria>();
 builder.Services.AddScoped<ClienteResumenService>();
+builder.Services.AddScoped<AlmacenFotos>();
+builder.Services.AddScoped<EditorSesiones>();   // armar sesiones de rutinas (biblioteca y clientes)
+builder.Services.AddScoped<HistorialClienteService>();   // perfil, historial y reportes de cada cliente   // fotos de entrenadores y galería (wwwroot/uploads)
 
 // ---- Rhyno: login temporal (sin Identity) ----
 builder.Services.AddHttpContextAccessor();

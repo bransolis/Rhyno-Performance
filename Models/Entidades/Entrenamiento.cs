@@ -35,6 +35,11 @@ namespace RhynoPerformance.Models.Entidades
         [Url(ErrorMessage = "La URL no es válida.")]
         public string? GifUrl { get; set; }
 
+        // Video del ejercicio: enlace de YouTube o de un archivo .mp4
+        [Display(Name = "URL del video")]
+        [Url(ErrorMessage = "La URL no es válida.")]
+        public string? VideoUrl { get; set; }
+
         [StringLength(500)]
         public string? Instrucciones { get; set; }
 
@@ -46,6 +51,8 @@ namespace RhynoPerformance.Models.Entidades
 
     // Plan (rutina) que un entrenador asigna a un cliente.
     // Las sesiones se repiten cada semana durante "Semanas" semanas.
+    // El cliente NO tiene días fijos: cada semana debe hacer Sesión 1, Sesión 2, ...
+    // el día que pueda. El campo Sesion.Dia queda solo como día sugerido.
     public class PlanEntrenamiento : EntidadBase
     {
         public int ClienteId { get; set; }
@@ -65,7 +72,11 @@ namespace RhynoPerformance.Models.Entidades
         [Range(1, 52, ErrorMessage = "Entre 1 y 52 semanas.")]
         public int Semanas { get; set; } = 8;
 
+        // false = la rutina se canceló o fue reemplazada por otra (queda en el historial)
         public bool Activo { get; set; } = true;
+
+        // Rutina precreada de la que salió este plan (si se asignó desde la biblioteca)
+        public int? PlantillaId { get; set; }
 
         public List<Sesion> Sesiones { get; set; } = new();
 
@@ -80,6 +91,29 @@ namespace RhynoPerformance.Models.Entidades
         }
 
         public IEnumerable<Sesion> SesionesDelDia(DayOfWeek dia) => Sesiones.Where(s => s.Dia == dia);
+
+        // Fecha en que empieza una semana del plan (semana 1 = FechaInicio)
+        public DateTime InicioSemana(int semana) => FechaInicio.Date.AddDays((semana - 1) * 7);
+
+        // Número de la sesión dentro de la semana: 1, 2, 3... (según el orden del plan)
+        public int NumeroSesion(int sesionId) => Sesiones.FindIndex(s => s.Id == sesionId) + 1;
+
+        public EstadoPlan Estado(DateTime hoy) =>
+            !Activo ? EstadoPlan.Reemplazada
+            : hoy.Date < FechaInicio.Date ? EstadoPlan.Programada
+            : hoy.Date > FechaFin.Date ? EstadoPlan.Completada
+            : EstadoPlan.EnProgreso;
+
+        public bool SeCruzaCon(PlanEntrenamiento otro) =>
+            otro.Id != Id && otro.Activo && FechaInicio.Date <= otro.FechaFin.Date && otro.FechaInicio.Date <= FechaFin.Date;
+    }
+
+    public enum EstadoPlan
+    {
+        [Display(Name = "Programada")] Programada,
+        [Display(Name = "En progreso")] EnProgreso,
+        [Display(Name = "Completada")] Completada,
+        [Display(Name = "Reemplazada")] Reemplazada
     }
 
     public class Sesion
@@ -87,7 +121,7 @@ namespace RhynoPerformance.Models.Entidades
         public int Id { get; set; }
         public string Codigo { get; set; } = "A";          // A, B, C...
         public string Nombre { get; set; } = "";           // "Pecho y tríceps"
-        public DayOfWeek Dia { get; set; }
+        public DayOfWeek? Dia { get; set; }                // día sugerido (opcional): el cliente no tiene días fijos
         public List<SesionEjercicio> Ejercicios { get; set; } = new();
     }
 
@@ -103,13 +137,30 @@ namespace RhynoPerformance.Models.Entidades
     }
 
     // Registro de una sesión que el cliente marcó como hecha.
+    // Una sesión se puede registrar una vez por semana del plan.
     public class EntrenamientoCompletado : EntidadBase
     {
         public int ClienteId { get; set; }
         public int PlanId { get; set; }
         public int SesionId { get; set; }
+
+        // Semana del plan a la que pertenece (1, 2, 3...)
+        public int Semana { get; set; }
+
+        // Día real en que entrenó
         public DateTime Fecha { get; set; }
         public List<int> EjerciciosHechos { get; set; } = new();   // Ids de SesionEjercicio
+
+        // Lo que el cliente anota al terminar
+        public string? Sensacion { get; set; }                     // "Con energía", "Normal", ...
+
+        [StringLength(500)]
+        public string? Nota { get; set; }
+
+        public int DuracionSeg { get; set; }
+        public int TotalRepeticiones { get; set; }
+
+        public static readonly string[] Sensaciones = { "Con energía", "Normal", "Cansado/a", "Con molestia" };
     }
 
     // Avance físico registrado por el entrenador.
@@ -132,6 +183,10 @@ namespace RhynoPerformance.Models.Entidades
         [Display(Name = "Cintura (cm)")]
         [Range(30, 250, ErrorMessage = "Cintura entre 30 y 250 cm.")]
         public decimal? CinturaCm { get; set; }
+
+        [Display(Name = "% de músculo")]
+        [Range(10, 70, ErrorMessage = "Porcentaje entre 10 y 70.")]
+        public decimal? MusculoPct { get; set; }
 
         [StringLength(200)]
         public string? Notas { get; set; }

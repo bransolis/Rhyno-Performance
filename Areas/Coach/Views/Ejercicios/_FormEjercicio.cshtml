@@ -51,6 +51,12 @@
         <span asp-validation-for="GifUrl" class="text-danger"></span>
     </div>
     <div class="form-group full">
+        <label asp-for="VideoUrl" class="form-label"></label>
+        <input asp-for="VideoUrl" class="form-control" placeholder="Enlace de YouTube o de un archivo .mp4 (opcional)" />
+        <small class="form-hint">El cliente lo ve en la app mientras entrena.</small>
+        <span asp-validation-for="VideoUrl" class="text-danger"></span>
+    </div>
+    <div class="form-group full">
         <label asp-for="Instrucciones" class="form-label"></label>
         <textarea asp-for="Instrucciones" class="form-control" rows="3"></textarea>
     </div>

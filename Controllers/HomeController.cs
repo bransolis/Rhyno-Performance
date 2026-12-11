@@ -1,20 +1,41 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using RhynoPerformance.Models;
+using RhynoPerformance.Models.Entidades;
+using RhynoPerformance.Repositories;
+using RhynoPerformance.Services;
 
 namespace RhynoPerformance.Controllers
 {
     public class HomeController : Controller
     {
+        private readonly IRepository<Entrenador> _entrenadores;
+        private readonly IRepository<GaleriaSeccion> _secciones;
+        private readonly IRepository<GaleriaFoto> _fotos;
+        private readonly IRepository<ClaseHorario> _clases;
+
+        public HomeController(IRepository<Entrenador> entrenadores, IRepository<GaleriaSeccion> secciones,
+            IRepository<GaleriaFoto> fotos, IRepository<ClaseHorario> clases)
+        {
+            _entrenadores = entrenadores;
+            _secciones = secciones;
+            _fotos = fotos;
+            _clases = clases;
+        }
+
         public IActionResult Index()
         {
+            var fotos = _fotos.ObtenerTodos().OrderBy(f => f.Id).ToList();
+            var clases = _clases.ObtenerTodos().ToList();
+
             var model = new LandingViewModel
             {
                 Planes = new List<PlanViewModel>
                 {
-                    new() { Nombre = "Plan B·sico", Precio = 26000, Periodo = "/mes", ColorBadge = "cyan",
+                    new() { Nombre = "Plan B√°sico", Precio = 26000, Periodo = "/mes", ColorBadge = "cyan",
                             Beneficios = {
-                                "¡rea de gimnasio (biomec·nica) y cardio",
-                                "Uso de m·quinas sin lÌmite",
+                                "√Årea de gimnasio (biomec√°nica) y cardio",
+                                "Uso de m√°quinas sin l√≠mite",
                                 "Rutina personalizada que se renueva cada 8 semanas",
                                 "Clases de Cardio Dance y Cardio Step" } },
 
@@ -23,56 +44,71 @@ namespace RhynoPerformance.Controllers
                                 "Acceso a todas las clases",
                                 "Funcionales, Hyrox y Cross",
                                 "Cardio Dance y Cardio Step",
-                                "¡rea de gimnasio en todo su horario" } },
+                                "√Årea de gimnasio en todo su horario" } },
 
                     new() { Nombre = "Menores de edad", Precio = 23500, Periodo = "/mes", ColorBadge = "purple",
-                            Nota = "Presentar cÈdula al ingresar",
+                            Nota = "Presentar c√©dula al ingresar",
                             Beneficios = {
-                                "Mismos beneficios del Plan B·sico",
+                                "Mismos beneficios del Plan B√°sico",
                                 "Gimnasio, Cardio Dance y Cardio Step",
                                 "Rutina personalizada cada 8 semanas" } }
                 },
 
-                Clases = new List<ClaseViewModel>
-                {
-                    new() { Nombre = "Gimnasio", Color = "cyan",
-                            Horarios = { "Lunes a viernes ∑ 5:00 a.m. ñ 9:00 p.m.", "S·bado ∑ 8:00 a.m. ñ 3:00 p.m.", "Domingo ∑ 8:00 a.m. ñ 1:00 p.m." } },
-                    new() { Nombre = "Funcionales", Color = "orange", SoloPremium = true,
-                            Horarios = { "Lunes, miÈrcoles y viernes ∑ 7:00 a.m.", "Lunes, miÈrcoles y viernes ∑ 5:00 p.m." } },
-                    new() { Nombre = "Cross", Color = "orange", SoloPremium = true,
-                            Horarios = { "Lunes y miÈrcoles ∑ 7:00 p.m.", "Martes, jueves y viernes ∑ 6:30 p.m.", "S·bado ∑ 10:00 a.m.", "Domingo ∑ libre" } },
-                    new() { Nombre = "Hyrox", Color = "yellow", SoloPremium = true,
-                            Horarios = { "Martes y jueves ∑ 7:30 p.m.", "S·bado ∑ 9:00 a.m." } },
-                    new() { Nombre = "Cardio Dance", Color = "purple",
-                            Horarios = { "Lunes ∑ 6:00 p.m.", "S·bado ∑ 8:00 a.m." } },
-                    new() { Nombre = "Cardio Step", Color = "purple",
-                            Horarios = { "MiÈrcoles ∑ 6:00 p.m." } }
-                },
+                // Solo los entrenadores que el administrador marc√≥ para mostrarse en el inicio
+                Entrenadores = _entrenadores.Buscar(e => !e.Eliminado && e.Activo && e.MostrarEnInicio)
+                    .Select(e => new EntrenadorViewModel
+                    {
+                        Nombre = e.NombreCompleto,
+                        Titulo = e.Titulo ?? "Entrenador",
+                        Bio = e.Bio,
+                        Foto = e.FotoUrl,
+                        Color = e.Color,
+                        WhatsApp = Formato.WhatsApp(e.Telefono),
+                        Especialidades = e.ListaEspecialidades.ToList()
+                    }).ToList(),
 
-                Entrenadores = new List<EntrenadorViewModel>
-                {
-                    new() { Nombre = "Francini Cubillo", Titulo = "Coach Fran ∑ Personal Trainer", Color = "purple",
-                            Foto = "/img/entrenadores/francini-cubillo.jpg", WhatsApp = "50660395779",
-                            Especialidades = {
-                                "Programas personalizados", "Online y presencial", "EvaluaciÛn con caliper",
-                                "Adultos mayores", "Gl˙teos, hipertrofia y pÈrdida de grasa", "Levantamiento olÌmpico" } },
+                FotosInicio = fotos.Select(f => new GaleriaItem { Imagen = f.Url, Titulo = f.Titulo ?? "" }).ToList(),
 
-                    new() { Nombre = "Franciny Trejos", Titulo = "Promotora de la salud fÌsica ∑ Ciencias del Movimiento Humano, UNA", Color = "cyan",
-                            Foto = "/img/entrenadores/franciny-trejos.jpg",
-                            Especialidades = {
-                                "Personal trainer", "Fuerza y halterofilia", "RehabilitaciÛn cardiaca fase III",
-                                "Movilidad y estiramiento", "ProgramaciÛn en gym y casa", "Adulto mayor", "RehabilitaciÛn de lesiones" } }
-                },
+                Galeria = _secciones.ObtenerTodos().OrderBy(s => s.Orden)
+                    .Select(s => new GaleriaSeccionVM
+                    {
+                        Id = s.Id,
+                        Nombre = s.Nombre,
+                        Color = s.Color,
+                        Fotos = fotos.Where(f => f.SeccionId == s.Id)
+                                     .Select(f => new GaleriaItem { Imagen = f.Url, Titulo = f.Titulo ?? s.Nombre }).ToList()
+                    })
+                    .ToList(),
 
-                Galeria = new List<GaleriaItem>
-                {
-                    new() { Imagen = "/img/galeria/pesas.jpg",     Titulo = "Sala de pesas", Ancha = true },
-                    new() { Imagen = "/img/galeria/cross.jpg",     Titulo = "Cross" },
-                    new() { Imagen = "/img/galeria/dance.jpg",     Titulo = "Cardio Dance" },
-                    new() { Imagen = "/img/galeria/funcional.jpg", Titulo = "Funcionales" },
-                    new() { Imagen = "/img/galeria/hyrox.jpg",     Titulo = "Hyrox" }
-                }
+                Disciplinas = clases.Select(c => c.Disciplina).Distinct().Count() + 1   // + el gimnasio
             };
+
+            // Horario de lunes a domingo
+            foreach (var dia in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+                                        DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday })
+            {
+                model.Horario.Add(new DiaHorarioVM
+                {
+                    Dia = dia,
+                    Nombre = Formato.Dia(dia),
+                    Corto = Formato.DiaCorto(dia),
+                    HorarioGimnasio = dia switch
+                    {
+                        DayOfWeek.Saturday => "8:00 a.m. ‚Äì 3:00 p.m.",
+                        DayOfWeek.Sunday => "8:00 a.m. ‚Äì 1:00 p.m.",
+                        _ => "5:00 a.m. ‚Äì 9:00 p.m."
+                    },
+                    Clases = clases.Where(c => c.Dia == dia).OrderBy(c => c.Hora)
+                        .Select(c => new ClaseHoraVM
+                        {
+                            Hora = Formato.Hora(c.Hora),
+                            Disciplina = c.Disciplina,
+                            Color = c.Color,
+                            SoloPremium = c.SoloPremium,
+                            DuracionMin = c.DuracionMin
+                        }).ToList()
+                });
+            }
 
             return View(model);
         }

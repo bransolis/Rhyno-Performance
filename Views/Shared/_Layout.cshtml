@@ -31,13 +31,14 @@
                 <span>RHINO FITNESS CENTER</span>
             </a>
 
-            <nav class="main-nav" id="main-nav">
-                <a asp-controller="Home" asp-action="Index" asp-fragment="inicio">Inicio</a>
-                <a asp-controller="Home" asp-action="Index" asp-fragment="clases">Clases</a>
-                <a asp-controller="Home" asp-action="Index" asp-fragment="planes">Planes</a>
-                <a asp-controller="Home" asp-action="Index" asp-fragment="entrenadores">Entrenadores</a>
-                <a asp-controller="Home" asp-action="Index" asp-fragment="beneficios">Beneficios</a>
-                <a asp-controller="Home" asp-action="Index" asp-fragment="contacto">Contacto</a>
+            <nav class="main-nav" id="main-nav" aria-label="Secciones">
+                <a asp-controller="Home" asp-action="Index" asp-fragment="inicio" data-spy="inicio">Inicio</a>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="entrenadores" data-spy="entrenadores">Entrenadores</a>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="galeria" data-spy="galeria">Galería</a>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="horario" data-spy="horario">Horario</a>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="app" data-spy="app">App</a>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="planes" data-spy="planes">Planes</a>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="ubicacion" data-spy="ubicacion">Ubicación</a>
             </nav>
 
             <div class="header-actions">

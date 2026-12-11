@@ -1,0 +1,138 @@
+﻿@model SesionEntrenamientoVM
+@using System.Text.Json
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+    var s = Model.Sesion;
+    ViewData["Title"] = $"Entrenando · Sesión {Model.Numero}";
+
+    // Datos de cada ejercicio para el modo entrenamiento (los usa el script de abajo)
+    var datos = s.Ejercicios.Select(it =>
+    {
+        var e = Model.Ejercicios.GetValueOrDefault(it.EjercicioId);
+        var (tipo, src) = Video.Resolver(e?.VideoUrl);
+        return new
+        {
+            id = it.Id,
+            nombre = e?.Nombre ?? "Ejercicio",
+            series = it.Series,
+            reps = it.Repeticiones,
+            peso = it.PesoKg.HasValue ? Formato.Kg(it.PesoKg) : "",
+            descanso = it.DescansoSeg,
+            nota = it.Notas ?? e?.Instrucciones ?? "",
+            videoTipo = tipo,
+            videoSrc = src,
+            gif = e?.GifUrl ?? ""
+        };
+    });
+    var json = JsonSerializer.Serialize(datos);
+}
+
+<div class="player" data-player>
+    <div class="player-top">
+        <div>
+            <span class="badge badge-orange">Sesión @Model.Numero · Semana @Model.Semana</span>
+            <h1>@s.Nombre</h1>
+        </div>
+        <div class="player-clock">
+            <small>Tiempo</small>
+            <b data-reloj>00:00</b>
+        </div>
+        <a class="btn btn-ghost" asp-action="Sesion" asp-route-id="@s.Id" onclick="return confirm('¿Salir del entrenamiento? No se guardará lo que lleva.');">Salir</a>
+    </div>
+
+    <div class="player-grid">
+        <section class="card player-main" data-pantalla-ejercicio>
+            @* ---- Video ---- *@
+            <div class="player-video" data-video-box>
+                <button type="button" class="player-play" data-video-play aria-label="Reproducir video del ejercicio">
+                    <span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg></span>
+                    <small data-video-label>Video del ejercicio</small>
+                </button>
+            </div>
+
+            <div class="player-ex">
+                <small data-ex-pos>Ejercicio 1 de @s.Ejercicios.Count</small>
+                <h2 data-ex-nombre></h2>
+                <p class="text-muted" data-ex-meta></p>
+                <p class="player-note" data-ex-nota></p>
+            </div>
+
+            <div class="set-chips" data-sets></div>
+
+            @* ---- Repeticiones ---- *@
+            <div class="counter" data-modo-reps>
+                <small data-meta-reps></small>
+                <div class="counter-row">
+                    <button type="button" class="counter-btn" data-menos aria-label="Restar repetición">−</button>
+                    <output class="counter-num" data-reps aria-live="polite">0</output>
+                    <button type="button" class="counter-btn plus" data-mas aria-label="Sumar repetición">+</button>
+                </div>
+                <small class="text-muted">Toque + en cada repetición</small>
+            </div>
+
+            @* ---- Ejercicios por tiempo (45 s, 10 min) ---- *@
+            <div class="counter" data-modo-tiempo hidden>
+                <small>Cronómetro del ejercicio</small>
+                <output class="counter-num" data-tiempo aria-live="polite">00:45</output>
+                <button type="button" class="btn btn-ghost" data-tiempo-btn>▶ Iniciar</button>
+            </div>
+
+            <div class="player-actions">
+                <button type="button" class="btn btn-ghost" data-saltar>Saltar ejercicio</button>
+                <button type="button" class="btn btn-lg" data-serie-lista>Serie lista</button>
+            </div>
+        </section>
+
+        @* ---- Descanso ---- *@
+        <section class="card rest" data-pantalla-descanso hidden>
+            <span class="rest-tag">Descanso</span>
+            <div class="ring">
+                <svg viewBox="0 0 160 160" aria-hidden="true">
+                    <circle cx="80" cy="80" r="70" class="ring-bg"></circle>
+                    <circle cx="80" cy="80" r="70" class="ring-fg" data-anillo></circle>
+                </svg>
+                <div class="ring-text"><b data-descanso aria-live="polite">01:00</b><small>respirá</small></div>
+            </div>
+            <p class="text-muted" data-sigue></p>
+            <div class="rest-actions">
+                <button type="button" class="btn btn-ghost" data-mas15>+15 s</button>
+                <button type="button" class="btn" data-saltar-descanso>Seguir</button>
+            </div>
+        </section>
+
+        @* ---- Final: cómo se sintió ---- *@
+        <section class="card finish" data-pantalla-final hidden>
+            <div class="finish-icon"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg></div>
+            <h2>¡Sesión @Model.Numero lista!</h2>
+            <p class="text-muted" data-resumen></p>
+            <form asp-action="Completar" asp-route-id="@s.Id" method="post" class="note-form" data-form-final>
+                <div data-hechos></div>
+                <input type="hidden" name="duracionSeg" data-in-duracion />
+                <input type="hidden" name="totalRepeticiones" data-in-reps />
+                <span class="note-label">¿Cómo se sintió?</span>
+                <div class="mood-row" role="radiogroup" aria-label="Cómo se sintió">
+                    @foreach (var m in EntrenamientoCompletado.Sensaciones)
+                    {
+                        <label class="mood"><input type="radio" name="sensacion" value="@m" /><span>@m</span></label>
+                    }
+                </div>
+                <label for="nota" class="note-label">Nota para usted y su entrenador/a</label>
+                <textarea id="nota" name="nota" class="form-control" rows="3" maxlength="500" placeholder="¿Algo que dolió, algo que salió mejor que nunca?"></textarea>
+                <button class="btn btn-lg" type="submit">Guardar entrenamiento</button>
+            </form>
+        </section>
+
+        @* ---- Lista de la sesión ---- *@
+        <aside class="card card-pad player-list">
+            <h2 class="section-title">Esta sesión</h2>
+            <ol data-lista></ol>
+        </aside>
+    </div>
+</div>
+
+<partial name="_VideoModal" />
+<script type="application/json" id="ejercicios-data">@Html.Raw(json)</script>
+
+@section Scripts {
+    <script src="~/js/entrenamiento.js" asp-append-version="true"></script>
+}

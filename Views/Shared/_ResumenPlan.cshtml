@@ -42,7 +42,7 @@
         @foreach (var s in plan.Sesiones)
         {
             <div class="list-item">
-                <span><b>Sesión @s.Codigo · @s.Nombre</b><small class="text-muted" style="display:block">@Formato.Dia(s.Dia) · @s.Ejercicios.Count ejercicios</small></span>
+                <span><b>Sesión @plan.NumeroSesion(s.Id) · @s.Nombre</b><small class="text-muted" style="display:block">@s.Ejercicios.Count ejercicios · se hace una vez por semana</small></span>
             </div>
         }
     }

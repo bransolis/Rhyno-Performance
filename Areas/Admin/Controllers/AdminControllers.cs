@@ -52,16 +52,20 @@ namespace RhynoPerformance.Areas.Admin.Controllers
     {
         private readonly IRepository<Cliente> _clientes;
         private readonly IRepository<Entrenador> _entrenadores;
+        private readonly IRepository<NotaCliente> _notas;
+        private readonly IRepository<Ejercicio> _ejercicios;
         private readonly IPlanRepository _planes;
-        private readonly ClienteResumenService _resumen;
+        private readonly HistorialClienteService _historial;
 
-        public ClientesController(IRepository<Cliente> clientes, IRepository<Entrenador> entrenadores,
-            IPlanRepository planes, ClienteResumenService resumen)
+        public ClientesController(IRepository<Cliente> clientes, IRepository<Entrenador> entrenadores, IRepository<NotaCliente> notas,
+            IRepository<Ejercicio> ejercicios, IPlanRepository planes, HistorialClienteService historial)
         {
             _clientes = clientes;
             _entrenadores = entrenadores;
+            _notas = notas;
+            _ejercicios = ejercicios;
             _planes = planes;
-            _resumen = resumen;
+            _historial = historial;
         }
 
         public IActionResult Index(string? q, EstadoCliente? estado, TipoMembresia? membresia)
@@ -85,10 +89,52 @@ namespace RhynoPerformance.Areas.Admin.Controllers
             });
         }
 
-        public IActionResult Detalle(int id)
+        // Perfil completo: rutinas, avance (filtrable por meses), entrenamientos y notas
+        public IActionResult Detalle(int id, string? desde, string? hasta)
         {
-            var vm = _resumen.Construir(id);
+            var vm = _historial.Construir(id, desde, hasta, "Admin");
             return vm == null ? NotFound() : View(vm);
+        }
+
+        // Una rutina del historial del cliente, solo para consultar
+        public IActionResult Rutina(int id)
+        {
+            var plan = _planes.ObtenerPorId(id);
+            var cliente = plan == null ? null : _clientes.ObtenerPorId(plan.ClienteId);
+            if (plan == null || cliente == null) return NotFound();
+            return View(new EditorRutinaVM
+            {
+                Plan = plan, Cliente = cliente, SoloLectura = true,
+                Ejercicios = _ejercicios.ObtenerTodos().ToDictionary(e => e.Id)
+            });
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public IActionResult AgregarNota(int id, string? texto, bool importante)
+        {
+            if (_clientes.ObtenerPorId(id) is not { Eliminado: false }) return NotFound();
+            texto = texto?.Trim();
+            if (string.IsNullOrEmpty(texto) || texto.Length > 500)
+                TempData["Error"] = "Escriba la nota (máximo 500 caracteres).";
+            else
+            {
+                _notas.Agregar(new NotaCliente { ClienteId = id, Texto = texto, Importante = importante, Fecha = DateTime.Now });
+                TempData["Exito"] = "Nota guardada.";
+            }
+            return Redirect(Url.Action(nameof(Detalle), new { id }) + "#notas");
+        }
+
+        public IActionResult Exportar(int id, string? desde, string? hasta)
+        {
+            var vm = _historial.Construir(id, desde, hasta, "Admin");
+            if (vm == null) return NotFound();
+            return File(Exportador.HistorialCliente(vm), "text/csv", $"historial-{Exportador.NombreArchivo(vm.Cliente.NombreCompleto)}.csv");
+        }
+
+        public IActionResult Reporte(int id, string? desde, string? hasta)
+        {
+            var vm = _historial.Construir(id, desde, hasta, "Admin");
+            return vm == null ? NotFound() : View("~/Views/Shared/ReporteCliente.cshtml", vm);
         }
 
         public IActionResult Crear()
@@ -169,12 +215,14 @@ namespace RhynoPerformance.Areas.Admin.Controllers
         private readonly IRepository<Entrenador> _entrenadores;
         private readonly IRepository<Cliente> _clientes;
         private readonly IPlanRepository _planes;
+        private readonly AlmacenFotos _fotos;
 
-        public EntrenadoresController(IRepository<Entrenador> entrenadores, IRepository<Cliente> clientes, IPlanRepository planes)
+        public EntrenadoresController(IRepository<Entrenador> entrenadores, IRepository<Cliente> clientes, IPlanRepository planes, AlmacenFotos fotos)
         {
             _entrenadores = entrenadores;
             _clientes = clientes;
             _planes = planes;
+            _fotos = fotos;
         }
 
         public IActionResult Index()
@@ -193,11 +241,14 @@ namespace RhynoPerformance.Areas.Admin.Controllers
         public IActionResult Crear() => View(new Entrenador());
 
         [HttpPost, ValidateAntiForgeryToken]
-        public IActionResult Crear(Entrenador entrenador)
+        public async Task<IActionResult> Crear(Entrenador entrenador, IFormFile? foto)
         {
+            ValidarFoto(foto);
             if (!ModelState.IsValid) return View(entrenador);
+            if (foto != null) entrenador.FotoUrl = await _fotos.GuardarAsync(foto, "entrenadores");
             _entrenadores.Agregar(entrenador);
-            TempData["Exito"] = $"Entrenador {entrenador.NombreCompleto} creado.";
+            TempData["Exito"] = $"Entrenador {entrenador.NombreCompleto} creado." +
+                (entrenador.MostrarEnInicio && entrenador.Activo ? " Ya aparece en la página de inicio." : "");
             return RedirectToAction(nameof(Index));
         }
 
@@ -208,14 +259,42 @@ namespace RhynoPerformance.Areas.Admin.Controllers
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public IActionResult Editar(int id, Entrenador entrenador)
+        public async Task<IActionResult> Editar(int id, Entrenador entrenador, IFormFile? foto, bool quitarFoto)
         {
-            if (_entrenadores.ObtenerPorId(id) is not { Eliminado: false }) return NotFound();
+            if (_entrenadores.ObtenerPorId(id) is not { Eliminado: false } actual) return NotFound();
             entrenador.Id = id;
+            entrenador.FotoUrl = actual.FotoUrl;   // la ruta de la foto nunca viene del formulario
+            ValidarFoto(foto);
             if (!ModelState.IsValid) return View(entrenador);
+
+            if (foto != null || quitarFoto)
+            {
+                _fotos.Borrar(actual.FotoUrl);
+                entrenador.FotoUrl = foto != null ? await _fotos.GuardarAsync(foto, "entrenadores") : null;
+            }
             _entrenadores.Actualizar(entrenador);
             TempData["Exito"] = "Cambios guardados.";
             return RedirectToAction(nameof(Index));
+        }
+
+        // Muestra u oculta al entrenador en la página de inicio
+        [HttpPost, ValidateAntiForgeryToken]
+        public IActionResult CambiarInicio(int id)
+        {
+            var e = _entrenadores.ObtenerPorId(id);
+            if (e == null || e.Eliminado) return NotFound();
+            e.MostrarEnInicio = !e.MostrarEnInicio;
+            _entrenadores.Actualizar(e);
+            TempData["Exito"] = e.MostrarEnInicio
+                ? $"{e.NombreCompleto} ahora aparece en la página de inicio."
+                : $"{e.NombreCompleto} ya no aparece en la página de inicio.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        private void ValidarFoto(IFormFile? foto)
+        {
+            if (foto != null && AlmacenFotos.Validar(foto) is string error)
+                ModelState.AddModelError("foto", error);
         }
 
         [HttpPost, ValidateAntiForgeryToken]

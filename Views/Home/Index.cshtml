@@ -1,193 +1,278 @@
 ﻿@model RhynoPerformance.Models.LandingViewModel
 @using System.Globalization
+@using System.Text.Json
 @{
     ViewData["Title"] = "Inicio";
     const string WhatsAppGym = "50662860026";
+    const string Mapa = "https://www.google.com/maps/search/?api=1&query=Rhino+Fitness+Center%2C+San+Isidro%2C+Heredia%2C+Costa+Rica";
+    // Mapa incrustado: busca el gimnasio por su nombre (antes apuntaba al Palí)
+    const string MapaEmbed = "https://maps.google.com/maps?q=Rhino%20Fitness%20Center%2C%20San%20Isidro%2C%20Heredia%2C%20Costa%20Rica&z=17&output=embed";
 
     string Colones(decimal monto) =>
         "₡" + monto.ToString("#,0", CultureInfo.InvariantCulture).Replace(",", ".");
 
     string WaLink(string numero, string mensaje) =>
         $"https://wa.me/{numero}?text={Uri.EscapeDataString(mensaje)}";
+
+    // El carrusel necesita al menos 10 tarjetas: si hay pocas fotos, se repiten
+    var fotosCarrusel = new List<RhynoPerformance.Models.GaleriaItem>();
+    if (Model.FotosInicio.Any())
+        for (int i = 0; fotosCarrusel.Count < Math.Max(10, Model.FotosInicio.Count); i++)
+            fotosCarrusel.Add(Model.FotosInicio[i % Model.FotosInicio.Count]);
+    string[] tonos = { "orange", "cyan", "purple", "yellow" };
+
+    // Día de hoy en el horario (lunes = 0)
+    int hoyIdx = ((int)DateTime.Today.DayOfWeek + 6) % 7;
+
+    var galeriaJson = JsonSerializer.Serialize(Model.Galeria.Select(s => new
+    {
+        id = s.Id,
+        nombre = s.Nombre,
+        fotos = s.Fotos.Select(f => new { src = f.Imagen, titulo = f.Titulo })
+    }));
+}
+@section Styles {
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
 }
 
-<!-- ============ HERO ============ -->
-<section class="hero" id="inicio">
-    <div class="container">
-        <div>
-            <span class="badge badge-yellow">Funcionales · Hyrox · Cross · Cardio Dance · Cardio Step · Gym</span>
-            <h1>Tu mejor versión<br /><span class="accent">empieza aquí.</span></h1>
-            <p class="hero-lead">
-                Entrena con acompañamiento real: tu entrenador diseña tu plan,
-                tú lo sigues desde la app y ves tu progreso semana a semana.
+<div class="landing">
+
+    <!-- ============ INICIO ============ -->
+    <section class="l-hero" id="inicio">
+        <div class="hero-wall" aria-hidden="true"></div>
+        <div class="l-wrap l-center">
+           <h1 class="l-title">
+                <span class="reveal blur" style="--d:.25s">Tu mejor versión</span>
+                <span class="reveal blur" style="--d:.4s">empieza aquí</span>
+            </h1>
+            <span class="l-badge reveal" style="--d:.55s">
+                <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                San Isidro de Heredia · Costa Rica
+            </span>
+             <p class="l-lead reveal" style="--d:.65s">
+                Funcionales, Hyrox, Cross, Cardio Dance, Cardio Step y Gym en un mismo lugar,
+                con tu rutina y tu avance en la app desde el primer día.
             </p>
-            <div class="hero-actions">
-                <a href="#planes" class="btn btn-lg">Ver planes</a>
-                <a href="#clases" class="btn btn-ghost btn-lg">Horario de clases</a>
-            </div>
-            <div class="hero-stats">
-                <div><strong class="stat-orange">7 días</strong><span>Abierto toda la semana</span></div>
-                <div><strong class="stat-cyan">6</strong><span>Disciplinas</span></div>
-                <div><strong class="stat-purple">8 sem.</strong><span>Renovación de tu rutina</span></div>
-            </div>
         </div>
 
-        <!-- Vista previa de la app -->
-        <div class="phone" aria-hidden="true">
-            <div class="phone-notch"></div>
-            <small>Hola, María</small>
-            <h4>Mi plan</h4>
-            <div class="phone-card">
-                <small>Plan Fuerza · 8 semanas</small>
-                <b>Semana 4 de 8</b>
-                <div class="segbar">
-                    <i class="done"></i><i class="done"></i><i class="done"></i><i class="current"></i>
-                    <i></i><i></i><i></i><i></i>
-                </div>
-            </div>
-            <div class="phone-card today">
-                <span class="tag">HOY · JUEVES</span>
-                <b>Espalda y bíceps</b>
-                <small>6 ejercicios · 45 min</small>
-                <div class="phone-btn">▶ Iniciar entrenamiento</div>
-            </div>
-            <div class="phone-card">
-                <small>Mi avance</small>
-                <svg viewBox="0 0 200 50" style="width:100%;height:46px" preserveAspectRatio="none">
-                    <polyline points="0,8 40,14 80,20 120,26 160,34 200,42" fill="none" stroke="#84CBD5" stroke-width="3" />
-                    <polyline points="0,14 40,18 80,24 120,27 160,32 200,36" fill="none" stroke="#F37B29" stroke-width="3" />
-                </svg>
+        <div class="arc reveal" style="--d:.7s" aria-label="Fotos del gimnasio">
+            <div class="arc-stage" data-arc>
+                @if (fotosCarrusel.Any())
+                {
+                    for (int i = 0; i < fotosCarrusel.Count; i++)
+                    {
+                        var f = fotosCarrusel[i];
+                        <figure class="arc-card tone-@tonos[i % tonos.Length]" data-card>
+                            <img src="@f.Imagen" alt="@f.Titulo" draggable="false" loading="@(i < 5 ? "eager" : "lazy")" />
+                            @if (!string.IsNullOrEmpty(f.Titulo))
+                            {
+                                <figcaption>@f.Titulo</figcaption>
+                            }
+                        </figure>
+                    }
+                }
+                else
+                {
+                    for (int i = 0; i < 10; i++)
+                    {
+                        <figure class="arc-card tone-@tonos[i % tonos.Length]" data-card><figcaption>Rhino</figcaption></figure>
+                    }
+                }
             </div>
         </div>
-    </div>
-</section>
+    </section>
 
-<!-- ============ BENEFICIOS ============ -->
-<section class="section" id="beneficios">
-    <div class="container">
-        <div class="section-head">
-            <span class="badge badge-orange">Lo que ofrecemos</span>
-            <h2>Un gimnasio que te da seguimiento</h2>
-            <p>Clases guiadas, rutinas hechas para ti y un registro claro de cómo vas avanzando.</p>
+    <!-- ============ NÚMEROS ============ -->
+    <section class="l-wrap l-stats" aria-label="Rhino en números" data-counters>
+        <div class="stat-card tone-orange"><strong data-count="7">0</strong><span>días abiertos a la semana</span></div>
+        <div class="stat-card tone-ink"><strong data-count="@Model.Disciplinas">0</strong><span>disciplinas</span></div>
+        <div class="stat-card tone-cyan"><strong data-count="8" data-suffix=" sem">0</strong><span>para renovar tu rutina</span></div>
+        <div class="stat-card tone-purple"><strong data-count="1">0</strong><span>app con tu plan</span></div>
+    </section>
+
+    <!-- ============ ENTRENADORES ============ -->
+    <div class="l-band">
+    <section class="l-wrap" id="entrenadores">
+        <div class="l-head">
+            <div>
+                <span class="l-eyebrow">El equipo</span>
+                <h2>Entrenadores</h2>
+            </div>
+            <p>Pasá el cursor o tocá a cada entrenadora para conocer su especialidad.</p>
         </div>
 
-        <div class="benefits">
-            <article class="card benefit">
-                <div class="benefit-icon badge-cyan">
-                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" /></svg>
-                </div>
-                <h3>Clases grupales</h3>
-                <p>Funcionales, Hyrox, Cross, Cardio Dance y Cardio Step con entrenadores certificados.</p>
-            </article>
-            <article class="card benefit">
-                <div class="benefit-icon badge-purple">
-                    <svg class="svg-icon" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4" /></svg>
-                </div>
-                <h3>Rutina personalizada</h3>
-                <p>Te armamos una rutina a tu medida y la renovamos cada 8 semanas.</p>
-            </article>
-            <article class="card benefit">
-                <div class="benefit-icon badge-orange">
-                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>
-                </div>
-                <h3>Seguimiento de avance</h3>
-                <p>Peso, porcentaje de grasa y medidas registradas en tu perfil.</p>
-            </article>
-            <article class="card benefit">
-                <div class="benefit-icon badge-yellow">
-                    <svg class="svg-icon" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg>
-                </div>
-                <h3>Todo en la app</h3>
-                <p>Consulta tu rutina del día y marca cada ejercicio mientras entrenas.</p>
-            </article>
-        </div>
-    </div>
-</section>
-
-<!-- ============ HORARIO DE CLASES ============ -->
-<section class="section" id="clases" style="padding-top:0">
-    <div class="container">
-        <div class="section-head">
-            <span class="badge badge-yellow">Horario</span>
-            <h2>Clases y horarios</h2>
-            <p>El gimnasio, Cardio Dance y Cardio Step están en todos los planes. Funcionales, Hyrox y Cross son parte del Plan Premium.</p>
-        </div>
-
-        <div class="classes">
-            @foreach (var clase in Model.Clases)
+        @if (!Model.Entrenadores.Any())
+        {
+            <p class="text-muted">Pronto vas a conocer al equipo.</p>
+        }
+        <div class="coach-row" data-coaches>
+            @for (int k = 0; k < Model.Entrenadores.Count; k++)
             {
-                <article class="card class-card accent-@clase.Color">
-                    <div class="class-head">
-                        <h3>@clase.Nombre</h3>
-                        @if (clase.SoloPremium)
+                var e = Model.Entrenadores[k];
+                <article class="coach tone-@e.Color @(k == 0 ? "is-on" : "")" tabindex="0" data-coach aria-label="@e.Nombre, @e.Titulo">
+                    <div class="coach-photo">
+                        <span class="coach-initials">@e.Iniciales</span>
+                        @if (!string.IsNullOrEmpty(e.Foto))
                         {
-                            <span class="badge badge-orange">Premium</span>
-                        }
-                        else
-                        {
-                            <span class="badge badge-green">Todos los planes</span>
+                            <img src="@e.Foto" alt="Foto de @e.Nombre" loading="lazy" onerror="this.remove()" />
                         }
                     </div>
-                    <ul>
-                        @foreach (var h in clase.Horarios)
-                        {
-                            <li><svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>@h</li>
-                        }
-                    </ul>
+                    <div class="coach-main">
+                        <h3>@e.Nombre</h3>
+                        <span class="coach-role">@e.Titulo</span>
+                    </div>
+                    <div class="coach-more">
+                        <div class="coach-more-in">
+                            @if (!string.IsNullOrEmpty(e.Bio))
+                            {
+                                <p>@e.Bio</p>
+                            }
+                            <div class="coach-chips">
+                                @foreach (var esp in e.Especialidades)
+                                {
+                                    <span>@esp</span>
+                                }
+                            </div>
+                            <a class="coach-cta" href="@WaLink(e.WhatsApp ?? WhatsAppGym, $"Hola, quiero información sobre entrenamiento personal con {e.Nombre}.")"
+                               target="_blank" rel="noopener">Entrenar con @e.Nombre.Split(' ')[0]</a>
+                        </div>
+                    </div>
                 </article>
             }
         </div>
+    </section>
     </div>
-</section>
 
-<!-- ============ LA APP ============ -->
-<section class="section app-section" id="app">
-    <div class="container">
+    <!-- ============ GALERÍA ============ -->
+    <section class="l-section l-wrap" id="galeria">
+        <div class="l-head">
+            <div>
+                <span class="l-eyebrow">Un vistazo adentro</span>
+                <h2>Galería</h2>
+            </div>
+            <p>Elegí una categoría para ver todas sus fotos.</p>
+        </div>
+        <div class="cat-grid">
+            @foreach (var s in Model.Galeria)
+            {
+                if (s.Fotos.Any())
+                {
+                    <button type="button" class="cat-card tone-@s.Color reveal-on-scroll" data-galeria="@s.Id">
+                        <img src="@s.Fotos[0].Imagen" alt="" loading="lazy" />
+                        <span class="cat-label">
+                            <span><b>@s.Nombre</b><small>@s.Fotos.Count foto@(s.Fotos.Count == 1 ? "" : "s")</small></span>
+                            <span class="cat-arrow" aria-hidden="true"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" /></svg></span>
+                        </span>
+                    </button>
+                }
+                else
+                {
+                    <div class="cat-card is-empty tone-@s.Color reveal-on-scroll">
+                        <svg class="svg-icon cat-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-8 8" /></svg>
+                        <span class="cat-label">
+                            <span><b>@s.Nombre</b><small>Próximamente</small></span>
+                        </span>
+                    </div>
+                }
+            }
+        </div>
+    </section>
+
+    <!-- ============ HORARIO ============ -->
+    <section class="l-dark" id="horario">
+        <div class="l-wrap horario">
+            <div class="horario-side">
+                <span class="l-eyebrow">Clases fijas</span>
+                <h2>Horario de clases</h2>
+                <p>Funcionales, Hyrox y Cross son parte del Plan Premium. El gimnasio, Cardio Dance y Cardio Step están en todos los planes.</p>
+                <div class="day-pills" role="tablist" aria-label="Día de la semana">
+                    @for (int i = 0; i < Model.Horario.Count; i++)
+                    {
+                        var d = Model.Horario[i];
+                        <button type="button" role="tab" class="day-pill @(i == hoyIdx ? "on" : "")" aria-selected="@(i == hoyIdx ? "true" : "false")"
+                                aria-controls="dia-@i" data-dia="@i">
+                            <span>@d.Corto</span><small>@(d.Clases.Count == 0 ? "—" : $"{d.Clases.Count} cl.")</small>
+                        </button>
+                    }
+                </div>
+            </div>
+            <div class="horario-list">
+                @for (int i = 0; i < Model.Horario.Count; i++)
+                {
+                    var d = Model.Horario[i];
+                    <div class="dia-panel" id="dia-@i" role="tabpanel" @(i == hoyIdx ? "" : "hidden")>
+                        <div class="dia-head">
+                            <b>@d.Nombre</b>
+                            <span>Gimnasio abierto · @d.HorarioGimnasio</span>
+                        </div>
+                        @if (!d.Clases.Any())
+                        {
+                            <div class="clase-row vacio">Este día no hay clases grupales. El gimnasio está abierto en su horario.</div>
+                        }
+                        @foreach (var c in d.Clases)
+                        {
+                            <div class="clase-row">
+                                <span class="clase-hora">@c.Hora</span>
+                                <span class="clase-name"><i class="dot tone-@c.Color"></i>@c.Disciplina</span>
+                                <span class="badge @(c.SoloPremium ? "badge-orange" : "badge-green")">@(c.SoloPremium ? "Premium" : "Todos los planes")</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ LA APP ============ -->
+    <section class="l-section l-wrap app-block" id="app">
         <div>
-            <div class="section-head">
-                <span class="badge badge-purple">La app</span>
-                <h2>Tu entrenamiento, organizado semana a semana</h2>
-                <p>Cada cliente tiene acceso a su propio panel con el plan que le asignó su entrenador.</p>
+            <span class="l-eyebrow">La app de Rhino</span>
+            <h2>Tu rutina, en tu bolsillo</h2>
+            <p class="l-lead" style="margin:0 0 26px">Tu entrenador arma tu plan y vos lo seguís a tu ritmo: sin días fijos, sesión por sesión.</p>
+            <div class="app-features">
+                <div class="feat reveal-on-scroll"><b class="t-orange">Sesiones por semana</b><span>Sesión 1, 2, 3… el día que te quede mejor.</span></div>
+                <div class="feat reveal-on-scroll"><b class="t-yellow">Contador y descanso</b><span>Repeticiones y cronómetro mientras entrenás.</span></div>
+                <div class="feat reveal-on-scroll"><b class="t-cyan">Videos</b><span>Cada ejercicio explicado.</span></div>
+                <div class="feat reveal-on-scroll"><b class="t-green">Notas y avance</b><span>Cómo te sentiste, semana a semana.</span></div>
             </div>
-            <ol class="app-steps">
-                <li><span class="step-num">1</span><div><b>Tu entrenador crea tu plan</b><p>Define cuántas semanas dura y lo divide en sesiones: brazos, piernas, core…</p></div></li>
-                <li><span class="step-num">2</span><div><b>Entrenas desde la app</b><p>Abres la sesión del día, ves cada ejercicio con su video y lo marcas como hecho.</p></div></li>
-                <li><span class="step-num">3</span><div><b>Ves tu progreso</b><p>Gráficos de peso y grasa corporal, tu racha y el calendario de días entrenados.</p></div></li>
-            </ol>
+            <a class="btn btn-lg" style="margin-top:28px" asp-controller="Account" asp-action="Login">Entrar a mi plan</a>
         </div>
-        <div class="card" style="padding:24px">
-            <span class="badge badge-orange">Semana 4</span>
-            <h3 style="margin:12px 0 16px">Plan Fuerza — Fase 1</h3>
-            <div class="segbar" style="margin-bottom:18px">
-                <i class="done"></i><i class="done"></i><i class="current"></i><i></i>
+        <div class="app-phone-wrap">
+            <div class="app-phone" aria-hidden="true">
+                <b class="ap-title">Mi plan</b>
+                <div class="ap-card"><div class="ap-center">Semana 6</div><div class="ap-bar"><i class="on"></i><i></i><i></i></div></div>
+                <div class="ap-card ap-row"><span><small>Sesión 1</small>Pierna y glúteo</span><em class="ap-done">Hecha</em></div>
+                <div class="ap-card ap-row ap-next"><span><small>Sesión 2</small><b>Torso</b></span><em>Siguiente</em></div>
+                <div class="ap-card ap-reps"><small>Repeticiones · meta 12</small><strong data-demo-reps>1</strong><small>Press de banca · serie 2</small></div>
             </div>
-            <p class="text-muted" style="font-size:14px">Lunes · Pecho y tríceps ✓</p>
-            <p class="text-muted" style="font-size:14px">Miércoles · Piernas y hombros ✓</p>
-            <p style="font-size:14px;font-weight:600;color:var(--primary-text)">Jueves · Espalda y bíceps (hoy)</p>
-            <p class="text-muted" style="font-size:14px">Viernes · Core y cardio</p>
         </div>
-    </div>
-</section>
+    </section>
 
-<!-- ============ PLANES ============ -->
-<section class="section" id="planes">
-    <div class="container">
-        <div class="section-head">
-            <span class="badge badge-cyan">Planes</span>
-            <h2>Elige cómo quieres entrenar</h2>
-            <p>Precios mensuales. Todos los planes incluyen acceso a la app y seguimiento de tu entrenador.</p>
+    <!-- ============ PLANES ============ -->
+    <section class="l-band" id="planes">
+        <div class="l-wrap l-head">
+            <div>
+                <span class="l-eyebrow">Elegí el tuyo</span>
+                <h2>Planes</h2>
+            </div>
+            <div class="plan-nav">
+                <button type="button" class="round-btn" data-plan-prev aria-label="Plan anterior"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg></button>
+                <button type="button" class="round-btn solid" data-plan-next aria-label="Plan siguiente"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg></button>
+            </div>
         </div>
-
-        <div class="plans">
+        <div class="plan-track" data-plans>
             @foreach (var plan in Model.Planes)
             {
-                <article class="card plan @(plan.Destacado ? "featured" : "")">
-                    @if (plan.Destacado)
-                    {
-                        <span class="badge badge-orange popular">Más completo</span>
-                    }
-                    <span class="badge badge-@plan.ColorBadge" style="align-self:flex-start">@plan.Nombre</span>
-                    <div class="plan-price">@Colones(plan.Precio) <small>@plan.Periodo</small></div>
+                <article class="plan-card tone-@plan.ColorBadge @(plan.Destacado ? "is-on" : "")" tabindex="0" data-plan aria-label="@plan.Nombre">
+                    <div class="plan-top">
+                        <h3>@plan.Nombre</h3>
+                        @if (plan.Destacado)
+                        {
+                            <span class="plan-flag">Más completo</span>
+                        }
+                    </div>
+                    <div class="plan-price">@Colones(plan.Precio)<small> @plan.Periodo</small></div>
                     @if (!string.IsNullOrEmpty(plan.Nota))
                     {
                         <p class="plan-note">@plan.Nota</p>
@@ -198,100 +283,71 @@
                             <li><svg class="svg-icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>@b</li>
                         }
                     </ul>
-                    <a href="@WaLink(WhatsAppGym, $"Hola, me interesa el {plan.Nombre}.")" target="_blank" rel="noopener"
-                       class="btn btn-block @(plan.Destacado ? "" : "btn-ghost")">Quiero este plan</a>
+                    <a class="plan-cta" href="@WaLink(WhatsAppGym, $"Hola, me interesa el {plan.Nombre}.")" target="_blank" rel="noopener">Quiero este plan</a>
                 </article>
             }
+            <div class="plan-spacer" aria-hidden="true"></div>
         </div>
-    </div>
-</section>
+        <p class="l-wrap l-small">Precios mensuales. Todos los planes incluyen acceso a la app y seguimiento de tu entrenador.</p>
+    </section>
 
-<!-- ============ ENTRENADORES ============ -->
-<section class="section" id="entrenadores" style="padding-top:0">
-    <div class="container">
-        <div class="section-head">
-            <span class="badge badge-purple">Nuestro equipo</span>
-            <h2>Entrena con profesionales</h2>
-            <p>Entrenadoras certificadas que diseñan tu plan, corrigen tu técnica y te acompañan en cada etapa.</p>
-        </div>
-
-        <div class="trainers">
-            @foreach (var e in Model.Entrenadores)
-            {
-                <article class="card trainer">
-                    <div class="trainer-photo badge-@e.Color">
-                        <span class="trainer-initials">@e.Iniciales</span>
-                        <img src="@e.Foto" alt="Foto de @e.Nombre" loading="lazy" onerror="this.style.display='none'" />
-                    </div>
-                    <div class="trainer-body">
-                        <div>
-                            <h3>@e.Nombre</h3>
-                            <p class="trainer-title">@e.Titulo</p>
-                        </div>
-                        <div class="chips">
-                            @foreach (var esp in e.Especialidades)
-                            {
-                                <span class="badge">@esp</span>
-                            }
-                        </div>
-                        <a href="@WaLink(e.WhatsApp ?? WhatsAppGym, $"Hola, quiero información sobre entrenamiento personal con {e.Nombre}.")"
-                           target="_blank" rel="noopener" class="btn btn-ghost btn-block">Entrenar con @e.Nombre.Split(' ')[0]</a>
-                    </div>
-                </article>
-            }
-        </div>
-    </div>
-</section>
-
-<!-- ============ GALERÍA ============ -->
-<section class="section" id="galeria" style="padding-top:0">
-    <div class="container">
-        <div class="section-head">
-            <h2>Conoce el gimnasio</h2>
-        </div>
-        <div class="gallery">
-            @foreach (var foto in Model.Galeria)
-            {
-                <figure class="@(foto.Ancha ? "wide" : "")">
-                    <img src="@foto.Imagen" alt="@foto.Titulo" loading="lazy" onerror="this.style.display='none'" />
-                    <figcaption class="badge">@foto.Titulo</figcaption>
-                </figure>
-            }
-        </div>
-    </div>
-</section>
-
-<!-- ============ UBICACIÓN Y CONTACTO ============ -->
-<section class="section" id="contacto" style="padding-top:0">
-    <div class="container">
-        <div class="section-head">
-            <span class="badge badge-orange">Ubicación y contacto</span>
-            <h2>Te esperamos</h2>
-        </div>
-        <div class="contact">
-            <div class="map">
-                <iframe src="https://maps.google.com/maps?q=Pal%C3%AD%20San%20Isidro%20de%20Heredia&z=16&output=embed"
-                        loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Ubicación de Rhino Fitness Center"></iframe>
+    <!-- ============ UBICACIÓN ============ -->
+    <section class="l-section l-wrap ubicacion" id="ubicacion">
+        <div class="ubi-info">
+            <span class="l-eyebrow">Cómo llegar</span>
+            <h2>Ubicación</h2>
+            <p class="ubi-dir">100 m al este del Palí de San Isidro de Heredia</p>
+            <div class="ubi-card">
+                <small>Horario del gimnasio</small>
+                <span>Lunes a viernes · 5:00 a.m. – 9:00 p.m.</span>
+                <span>Sábado · 8:00 a.m. – 3:00 p.m.</span>
+                <span>Domingo · 8:00 a.m. – 1:00 p.m.</span>
             </div>
-            <div class="card contact-info">
-                <div class="contact-item">
-                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
-                    <div><b>Dirección</b><span>100 m al este del Palí de San Isidro de Heredia</span></div>
-                </div>
-                <div class="contact-item">
-                    <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-                    <div><b>Horario del gimnasio</b><span>Lunes a viernes 5am–9pm · Sábado 8am–3pm · Domingo 8am–1pm</span></div>
-                </div>
-                <div class="contact-item">
-                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>
-                    <div><b>WhatsApp</b><span>6286-0026</span></div>
-                </div>
-                <div class="contact-item">
-                    <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /></svg>
-                    <div><b>Instagram</b><span>@@rhinofitnesscenter25</span></div>
-                </div>
-                <a class="btn btn-block" href="@WaLink(WhatsAppGym, "Hola, quiero información sobre los planes.")" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+            <div class="ubi-card">
+                <small>Contacto</small>
+                <span>WhatsApp 6286-0026</span>
+                <span>Instagram @@rhinofitnesscenter25</span>
+            </div>
+            <div class="ubi-actions">
+                <a class="btn" href="@Mapa" target="_blank" rel="noopener">Abrir en Google Maps</a>
+                <a class="btn btn-ghost" href="https://waze.com/ul?q=Rhino%20Fitness%20Center%20San%20Isidro%20de%20Heredia" target="_blank" rel="noopener">Ir con Waze</a>
             </div>
         </div>
+        <div class="ubi-map">
+            <iframe src="@MapaEmbed"
+                    loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa con la ubicación de Rhino Fitness Center"></iframe>
+            <span class="ubi-pin"><i class="ubi-pulse"></i><span class="pin-face"></span></span>
+        </div>
+    </section>
+
+    <!-- ============ MARCA ============ -->
+    <section class="l-wrap l-brand" aria-label="Rhino Fitness Center">
+        <span class="emblem emblem-xl" role="img" aria-label="Emblema de Rhino"></span>
+        <div>
+            <div class="brand-word">Rhino</div>
+            <div class="l-eyebrow">fitness center</div>
+        </div>
+    </section>
+</div>
+
+<!-- Ventana de la galería: se llena con los datos de abajo -->
+<div class="gal-modal" data-gal-modal hidden>
+    <div class="gal-box" role="dialog" aria-modal="true" aria-labelledby="gal-title">
+        <div class="gal-head">
+            <div><span class="l-eyebrow">Galería</span><h3 id="gal-title" data-gal-title></h3></div>
+            <button type="button" class="round-btn" data-gal-close aria-label="Cerrar galería"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </div>
+        <figure class="gal-zoom" data-gal-zoom hidden>
+            <img alt="" data-gal-zoom-img />
+            <figcaption data-gal-zoom-cap></figcaption>
+            <button type="button" class="round-btn gal-prev" data-gal-prev aria-label="Foto anterior"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></svg></button>
+            <button type="button" class="round-btn gal-next" data-gal-next aria-label="Foto siguiente"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg></button>
+        </figure>
+        <div class="gal-grid" data-gal-grid></div>
     </div>
-</section>
+</div>
+<script type="application/json" id="galeria-data">@Html.Raw(galeriaJson)</script>
+
+@section Scripts {
+    <script src="~/js/landing.js" asp-append-version="true"></script>
+}

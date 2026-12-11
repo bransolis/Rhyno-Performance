@@ -1,0 +1,106 @@
+﻿@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model PerfilClienteVM
+@{
+    // Página imprimible: el botón "Descargar PDF" abre el diálogo de impresión → "Guardar como PDF".
+    Layout = null;
+    var c = Model.Cliente;
+    string Signo(decimal? v, string suf = "") => v == null ? "—" : (v > 0 ? "+" : "") + Formato.Num(v, suf);
+    var nombreArchivo = $"Avance {c.NombreCompleto} - {Model.RangoTexto}";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@nombreArchivo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/reporte.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="r-toolbar no-print">
+        <a href="javascript:history.length > 1 ? history.back() : window.close()">← Volver</a>
+        <form method="get" class="r-filter">
+            <label>Desde <input type="month" name="desde" value="@Model.Desde" /></label>
+            <label>Hasta <input type="month" name="hasta" value="@Model.Hasta" /></label>
+            <button type="submit">Aplicar</button>
+        </form>
+        <button class="r-pdf" type="button" onclick="window.print()">Descargar PDF</button>
+    </div>
+
+    <main class="r-page">
+        <header class="r-head">
+            <div class="r-brand"><span class="r-logo">R</span><div><b>Rhino Fitness Center</b><small>San Isidro de Heredia</small></div></div>
+            <div class="r-meta"><small>Generado el @Formato.Fecha(DateTime.Today)</small><small>Periodo: <b>@Model.RangoTexto</b></small></div>
+        </header>
+
+        <h1>Reporte de avance</h1>
+        <p class="r-sub">@c.NombreCompleto · @Formato.Nombre(c.Membresia)@(Model.Entrenador != null ? " · Entrenador/a: " + Model.Entrenador.NombreCompleto : "")@(c.Objetivo != null ? " · Objetivo: " + c.Objetivo : "")</p>
+
+        <section class="r-kpis">
+            <div><small>Entrenamientos</small><b>@Model.Entrenamientos.Count</b></div>
+            <div><small>Cumplimiento actual</small><b>@Model.Cumplimiento%</b></div>
+            <div><small>Cambio de peso</small><b>@Signo(Model.CambioPeso, " kg")</b></div>
+            <div><small>Cambio % grasa</small><b>@Signo(Model.CambioGrasa, "%")</b></div>
+            <div><small>Cambio % músculo</small><b>@Signo(Model.CambioMusculo, "%")</b></div>
+        </section>
+
+        <section class="r-block">
+            <h2>Avance físico</h2>
+            <partial name="_GraficoAvance" model="Model.Mediciones" />
+            @if (Model.Mediciones.Any())
+            {
+                <table>
+                    <thead><tr><th>Fecha</th><th class="n">Peso</th><th class="n">% grasa</th><th class="n">% músculo</th><th class="n">Cintura</th><th>Notas</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in Model.Mediciones.OrderBy(m => m.Fecha))
+                        {
+                            <tr><td>@Formato.Fecha(m.Fecha)</td><td class="n">@Formato.Kg(m.PesoKg)</td><td class="n">@Formato.Num(m.GrasaPct, "%")</td><td class="n">@Formato.Num(m.MusculoPct, "%")</td><td class="n">@Formato.Num(m.CinturaCm, " cm")</td><td>@m.Notas</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <section class="r-block">
+            <h2>Rutinas</h2>
+            <table>
+                <thead><tr><th>Rutina</th><th>Fechas</th><th>Estado</th><th class="n">Sesiones hechas</th><th class="n">Cumplimiento</th></tr></thead>
+                <tbody>
+                    @foreach (var it in Model.Planes)
+                    {
+                        <tr><td><b>@it.Plan.Nombre</b></td><td>@Formato.Fecha(it.Plan.FechaInicio) – @Formato.Fecha(it.Plan.FechaFin)</td><td>@Formato.Nombre(it.Estado)</td><td class="n">@it.SesionesHechas</td><td class="n">@(it.Estado == EstadoPlan.Programada ? "—" : it.Cumplimiento + "%")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <section class="r-block">
+            <h2>Entrenamientos del periodo</h2>
+            @if (!Model.Entrenamientos.Any())
+            {
+                <p class="r-muted">Sin entrenamientos en este periodo.</p>
+            }
+            else
+            {
+                <table>
+                    <thead><tr><th>Fecha</th><th>Sesión</th><th>Rutina</th><th class="n">Ejercicios</th><th class="n">Duración</th><th>Cómo se sintió</th><th>Nota</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in Model.Entrenamientos)
+                        {
+                            var r = e.Registro;
+                            <tr><td>@Formato.Fecha(r.Fecha)</td><td>S@(e.NumeroSesion) · @e.Sesion</td><td>@e.Plan</td><td class="n">@r.EjerciciosHechos.Count/@e.TotalEjercicios</td><td class="n">@(r.DuracionSeg > 0 ? $"{r.DuracionSeg / 60} min" : "—")</td><td>@r.Sensacion</td><td>@r.Nota</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <footer class="r-foot">Rhino Fitness Center · Reporte generado desde Rhino Performance</footer>
+    </main>
+    <script>if (new URLSearchParams(location.search).get('imprimir') === '1') window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+</body>
+</html>

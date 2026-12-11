@@ -1,0 +1,94 @@
+﻿@using RhynoPerformance.Models.Entidades
+@using RhynoPerformance.Models.ViewModels
+@using RhynoPerformance.Services
+@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "/Views/Shared/_PanelLayout.cshtml";
+}
+@model MisRutinasVM
+@{
+    ViewData["Title"] = "Mis rutinas";
+    var hoy = DateTime.Today;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Mis rutinas</h1>
+        <p>Su rutina de ahora, las que vienen y las que ya completó@(Model.Entrenador != null ? $". Las prepara {Model.Entrenador}" : "").</p>
+    </div>
+</div>
+
+@if (Model.Actual is { } a)
+{
+    var p = a.Plan;
+    <section class="card now-plan rutina-hero">
+        <div class="now-head">
+            <div>
+                <span class="badge badge-orange">Rutina actual · semana @a.SemanaActual de @p.Semanas</span>
+                <h2>@p.Nombre</h2>
+                <small class="text-muted">@Formato.Fecha(p.FechaInicio) – @Formato.Fecha(p.FechaFin) · @p.Sesiones.Count sesiones por semana@(p.Objetivo != null ? " · " + p.Objetivo : "")</small>
+            </div>
+            <a class="btn btn-lg" asp-controller="Plan" asp-action="Index">▶ Empezar</a>
+        </div>
+        <div class="week-bar" style="margin:18px 0 8px">
+            @for (int w = 1; w <= p.Semanas; w++)
+            {
+                <i class="@(w < a.SemanaActual ? "done" : w == a.SemanaActual ? "current" : "")"></i>
+            }
+        </div>
+        <div class="plan-progress"><div class="progress"><span style="width:@(a.Cumplimiento)%"></span></div><small>@a.Cumplimiento% cumplimiento · @a.SesionesHechas sesiones hechas</small></div>
+        <div class="ses-chips">
+            @for (int i = 0; i < p.Sesiones.Count; i++)
+            {
+                <span>Sesión @(i + 1) · @p.Sesiones[i].Nombre</span>
+            }
+        </div>
+        <a class="link-more" asp-action="Ver" asp-route-id="@p.Id">Ver todos los ejercicios →</a>
+    </section>
+}
+else
+{
+    <div class="card empty">Todavía no tiene una rutina en curso. Su entrenador/a se la asignará pronto.</div>
+}
+
+@if (Model.Proximas.Any())
+{
+    <h2 class="section-title" style="margin-top:28px">Próximas</h2>
+    <div class="plan-timeline">
+        @foreach (var it in Model.Proximas)
+        {
+            int dias = (it.Plan.FechaInicio - hoy).Days;
+            <article class="card plan-row estado-programada">
+                <span class="plan-dot"></span>
+                <div class="plan-row-main">
+                    <span class="badge badge-cyan">Empieza @(dias <= 1 ? (dias == 1 ? "mañana" : "hoy") : $"en {dias} días")</span>
+                    <h3>@it.Plan.Nombre</h3>
+                    <small class="text-muted">@Formato.Fecha(it.Plan.FechaInicio) – @Formato.Fecha(it.Plan.FechaFin) · @it.Plan.Sesiones.Count sesiones por semana</small>
+                </div>
+                <div class="plan-row-actions"><a class="btn btn-ghost btn-sm" asp-action="Ver" asp-route-id="@it.Plan.Id">Ver</a></div>
+            </article>
+        }
+    </div>
+}
+
+<h2 class="section-title" style="margin-top:28px">Anteriores</h2>
+@if (!Model.Anteriores.Any())
+{
+    <div class="card empty">Aquí van a aparecer las rutinas que vaya terminando.</div>
+}
+<div class="plan-timeline">
+    @foreach (var it in Model.Anteriores)
+    {
+        <article class="card plan-row estado-@it.Estado.ToString().ToLower()">
+            <span class="plan-dot"></span>
+            <div class="plan-row-main">
+                <span class="badge @(it.Estado == EstadoPlan.Completada ? "badge-green" : "")">@(it.Estado == EstadoPlan.Completada ? "Completada" : "Cambiada antes de terminar")</span>
+                <h3>@it.Plan.Nombre</h3>
+                <small class="text-muted">@Formato.Fecha(it.Plan.FechaInicio) – @Formato.Fecha(it.Plan.FechaFin)</small>
+                <div class="plan-progress"><div class="progress"><span style="width:@(it.Cumplimiento)%"></span></div><small>@it.Cumplimiento% cumplimiento · @it.SesionesHechas sesiones hechas</small></div>
+            </div>
+            <div class="plan-row-actions"><a class="btn btn-ghost btn-sm" asp-action="Ver" asp-route-id="@it.Plan.Id">Ver</a></div>
+        </article>
+    }
+</div>
